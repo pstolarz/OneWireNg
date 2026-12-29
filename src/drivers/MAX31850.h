@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021,2022,2024 Piotr Stolarz
+ * Copyright (c) 2021-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -11,8 +11,8 @@
  */
 
 
-#ifndef __OWNG_MAX31850__
-#define __OWNG_MAX31850__
+#ifndef OWNG_MAX31850
+#define OWNG_MAX31850
 
 #include "drivers/DSTherm.h"
 
@@ -42,7 +42,7 @@ public:
         long getTemp() const
         {
             long temp =
-                (long)((unsigned long)(long)(int8_t)_scrpd[1] << 8) | _scrpd[0];
+                (long)((unsigned long)(long)(int8_t)m_scrpd[1] << 8) | m_scrpd[0];
             temp = rsh(temp, 2); /* truncate unused bits */
             temp = div2(temp * 1000, 2);
             return temp;
@@ -62,7 +62,7 @@ public:
         long getTemp2() const
         {
             long temp =
-                (long)((unsigned long)(long)(int8_t)_scrpd[1] << 8) | _scrpd[0];
+                (long)((unsigned long)(long)(int8_t)m_scrpd[1] << 8) | m_scrpd[0];
             temp &= ~3L; /* mask unused bits to zeroes, 16-scaled */
             return temp;
         }
@@ -78,7 +78,7 @@ public:
          *     be used to detect state of the thermocouple input state.
          */
         bool getFaultStatus() const {
-            return ((_scrpd[0] & 1) != 0);
+            return ((m_scrpd[0] & 1) != 0);
         }
 
         /**
@@ -90,7 +90,7 @@ public:
         long getTempInternal() const
         {
             long temp =
-                (long)((unsigned long)(long)(int8_t)_scrpd[3] << 8) | _scrpd[2];
+                (long)((unsigned long)(long)(int8_t)m_scrpd[3] << 8) | m_scrpd[2];
             temp = rsh(temp, 4); /* truncate unused bits */
             temp = div2(temp * 1000, 4);
             return temp;
@@ -107,7 +107,7 @@ public:
         long getTempInternal2() const
         {
             long temp =
-                (long)((unsigned long)(long)(int8_t)_scrpd[3] << 8) | _scrpd[2];
+                (long)((unsigned long)(long)(int8_t)m_scrpd[3] << 8) | m_scrpd[2];
             temp = rsh(temp, 4); /* truncate unused bits */
             return temp;
         }
@@ -123,7 +123,7 @@ public:
          *     - @c INPUT_SCV (bit 2): short to VDD.
          */
         uint8_t getInputState() const {
-            return (_scrpd[2] & 7);
+            return (m_scrpd[2] & 7);
         }
 
         /**
@@ -193,7 +193,7 @@ public:
     OneWireNg::ErrorCode convertTemp(const OneWireNg::Id& id,
         int convTime = SCAN_BUS, bool parasitic = false)
     {
-        return DSTherm::_convertTemp<MAX_CONV_TIME>(&id, convTime, parasitic);
+        return DSTherm::convertTemp_<MAX_CONV_TIME>(&id, convTime, parasitic);
     }
 
     /**
@@ -204,7 +204,7 @@ public:
     OneWireNg::ErrorCode convertTempAll(
         int convTime = SCAN_BUS, bool parasitic = false)
     {
-        return DSTherm::_convertTemp<MAX_CONV_TIME>(NULL, convTime, parasitic);
+        return DSTherm::convertTemp_<MAX_CONV_TIME>(NULL, convTime, parasitic);
     }
 
     /**
@@ -262,4 +262,4 @@ public:
     const static uint8_t INPUT_SCV = 4;
 };
 
-#endif /* __OWNG_MAX31850__ */
+#endif /* OWNG_MAX31850 */

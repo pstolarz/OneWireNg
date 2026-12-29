@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021,2022,2025 Piotr Stolarz
+ * Copyright (c) 2021-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_PLACEHOLDER__
-#define __OWNG_PLACEHOLDER__
+#ifndef OWNG_PLACEHOLDER
+#define OWNG_PLACEHOLDER
 /**
  * Simple placeholder template with automatic conversion to a reference or a
  * pointer of the stored object. Overloaded @c operator&() and @c operator*()
@@ -30,7 +30,7 @@ class Placeholder
 {
 public:
     T *operator&() {
-        return reinterpret_cast<T*>(_buf);
+        return reinterpret_cast<T*>(m_buf);
     }
 
     T& operator*() {
@@ -50,7 +50,7 @@ public:
     }
 
 protected:
-    ALLOC_ALIGNED uint8_t _buf[sizeof(T)];
+    ALLOC_ALIGNED uint8_t m_buf[sizeof(T)];
 };
 
 template<class T, uint8_t B>
@@ -58,7 +58,7 @@ class Placeholder<T, B, true>: public Placeholder<T, B, false>
 {
 public:
     Placeholder() {
-        memset(this->_buf, B, sizeof(this->_buf));
+        memset(this->m_buf, B, sizeof(this->m_buf));
     }
 };
 
@@ -76,4 +76,4 @@ struct Placeholder: ::detail::Placeholder<T> {};
 template<class T, uint8_t B = 0>
 struct PlaceholderInit: ::detail::Placeholder<T, B, true> {};
 
-#endif /* __OWNG_PLACEHOLDER__ */
+#endif /* OWNG_PLACEHOLDER */

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019-2022 Piotr Stolarz
+ * Copyright (c) 2019-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_ARDUINO_IDF_ESP32__
-#define __OWNG_ARDUINO_IDF_ESP32__
+#ifndef OWNG_ARDUINO_IDF_ESP32
+#define OWNG_ARDUINO_IDF_ESP32
 
 #include "OneWireNg_BitBang.h"
 #include "platform/Platform_Delay.h"
@@ -87,7 +87,7 @@ protected:
         volatile uint32_t *outClrReg;
         volatile uint32_t *modSetReg;
         volatile uint32_t *modClrReg;
-    } _pwrCtrlGpio;
+    } m_pwrCtrlGpio;
 #endif
 
     struct {
@@ -97,7 +97,7 @@ protected:
         volatile uint32_t *outClrReg;
         volatile uint32_t *modSetReg;
         volatile uint32_t *modClrReg;
-    } _dtaGpio;
+    } m_dtaGpio;
 };
 
-#endif /* __OWNG_ARDUINO_IDF_ESP32__ */
+#endif /* OWNG_ARDUINO_IDF_ESP32 */

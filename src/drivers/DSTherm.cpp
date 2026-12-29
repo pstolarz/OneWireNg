@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021,2022,2024,2025 Piotr Stolarz
+ * Copyright (c) 2021-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -25,12 +25,12 @@ const DSTherm::FamilyCodeName
     { DS28EA00, STR(DS28EA00) }
 };
 
-OneWireNg::ErrorCode DSTherm::_readScratchpad(const OneWireNg::Id& id,
+OneWireNg::ErrorCode DSTherm::readScratchpad_(const OneWireNg::Id& id,
     Scratchpad *scratchpad, bool addressAll)
 {
     OneWireNg::ErrorCode ec = (addressAll ?
-        _ow.addressAll():
-        _ow.addressSingle(id));
+        m_ow.addressAll():
+        m_ow.addressSingle(id));
 
     if (ec == OneWireNg::EC_SUCCESS) {
         uint8_t cmd[1 + Scratchpad::LENGTH] = {
@@ -39,12 +39,12 @@ OneWireNg::ErrorCode DSTherm::_readScratchpad(const OneWireNg::Id& id,
             0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
         };
 
-        _ow.touchBytes(cmd, sizeof(cmd));
+        m_ow.touchBytes(cmd, sizeof(cmd));
 
         if (OneWireNg::crc8(&cmd[1], Scratchpad::LENGTH - 1) ==
             cmd[Scratchpad::LENGTH])
         {
-            new (scratchpad) Scratchpad(_ow, id, &cmd[1]);
+            new (scratchpad) Scratchpad(m_ow, id, &cmd[1]);
         } else
             ec = OneWireNg::EC_CRC_ERROR;
     }
@@ -54,9 +54,9 @@ OneWireNg::ErrorCode DSTherm::_readScratchpad(const OneWireNg::Id& id,
 OneWireNg::ErrorCode DSTherm::readScratchpad(
     const OneWireNg::Id& id, Scratchpad *scratchpad)
 {
-    OneWireNg::ErrorCode ec = _ow.addressSingle(id);
+    OneWireNg::ErrorCode ec = m_ow.addressSingle(id);
     if (ec == OneWireNg::EC_SUCCESS)
-        ec = _readScratchpad(id, scratchpad);
+        ec = readScratchpad_(id, scratchpad);
 
     return ec;
 }
@@ -71,18 +71,18 @@ OneWireNg::ErrorCode DSTherm::readScratchpadSingle(
      * to supported sensor family and its CRC is valid.
      */
     if (reuseId &&
-        (getFamilyName(scratchpad->_id) != NULL) &&
-        (OneWireNg::checkCrcId(scratchpad->_id) == OneWireNg::EC_SUCCESS))
+        (getFamilyName(scratchpad->m_id) != NULL) &&
+        (OneWireNg::checkCrcId(scratchpad->m_id) == OneWireNg::EC_SUCCESS))
     {
-        ec = _readScratchpad(scratchpad->_id, scratchpad, true);
+        ec = readScratchpad_(scratchpad->m_id, scratchpad, true);
     } else
     {
         OneWireNg::Id id;
 
-        ec = _ow.readSingleId(id);
+        ec = m_ow.readSingleId(id);
         if (ec == OneWireNg::EC_SUCCESS) {
             ec = (getFamilyName(id) != NULL ?
-                _readScratchpad(id, scratchpad, true) :
+                readScratchpad_(id, scratchpad, true) :
                 OneWireNg::EC_UNSUPPORED);
         }
     }
@@ -98,12 +98,12 @@ OneWireNg::ErrorCode DSTherm::filterSupportedSlaves()
     uint8_t bm = 0;
 
     for (i = 0; i < SUPPORTED_SLAVES_NUM; bm <<= 1, i++) {
-        int sz = _ow.searchFilterSize();
+        int sz = m_ow.searchFilterSize();
 
-        if (_ow.searchFilterAdd(FAMILY_NAMES[i].code) != OneWireNg::EC_SUCCESS)
+        if (m_ow.searchFilterAdd(FAMILY_NAMES[i].code) != OneWireNg::EC_SUCCESS)
             break;
 
-        if (_ow.searchFilterSize() > sz)
+        if (m_ow.searchFilterSize() > sz)
             bm |= 1;
     }
     bm >>= 1;
@@ -114,7 +114,7 @@ OneWireNg::ErrorCode DSTherm::filterSupportedSlaves()
     /* not enough space to add the codes, revert partially added codes */
     for (i = 0; bm; bm >>= 1, i++) {
         if (bm & 1)
-            _ow.searchFilterDel(FAMILY_NAMES[i].code);
+            m_ow.searchFilterDel(FAMILY_NAMES[i].code);
     }
     return OneWireNg::EC_FULL;
 }
@@ -135,13 +135,13 @@ void DSTherm::waitForCompletion(int ms, bool parasitic, int scanTimeoutMs)
         /* wait specified amount of time */
         if (parasitic) {
             delayMs(ms);
-            _ow.powerBus(false);
+            m_ow.powerBus(false);
         } else
             delayMs(ms);
     } else if (ms < 0) {
         /* scan the bus for completion */
         for (int i = 0; i < scanTimeoutMs; i++) {
-            if (_ow.readBit())
+            if (m_ow.readBit())
                 break;
             else
                 delayMs(1);
@@ -149,11 +149,11 @@ void DSTherm::waitForCompletion(int ms, bool parasitic, int scanTimeoutMs)
     }
 }
 
-OneWireNg::ErrorCode DSTherm::_writeScratchpad(
+OneWireNg::ErrorCode DSTherm::writeScratchpad_(
     const OneWireNg::Id *id, int8_t th, int8_t tl, uint8_t res, uint8_t addr)
 {
     OneWireNg::ErrorCode ec =
-        (id ? _ow.addressSingle(*id) : _ow.addressAll());
+        (id ? m_ow.addressSingle(*id) : m_ow.addressAll());
 
     if (ec == OneWireNg::EC_SUCCESS)
     {
@@ -172,70 +172,70 @@ OneWireNg::ErrorCode DSTherm::_writeScratchpad(
         size_t cmd_len =
             (id && (*id)[0] == DS18S20 ? sizeof(cmd) - 1 : sizeof(cmd));
 
-        _ow.writeBytes(cmd, cmd_len);
+        m_ow.writeBytes(cmd, cmd_len);
     }
     return ec;
 }
 
-OneWireNg::ErrorCode DSTherm::_copyScratchpad(
+OneWireNg::ErrorCode DSTherm::copyScratchpad_(
     const OneWireNg::Id *id, bool parasitic, int copyTime)
 {
     OneWireNg::ErrorCode ec =
-        (id ? _ow.addressSingle(*id) : _ow.addressAll());
+        (id ? m_ow.addressSingle(*id) : m_ow.addressAll());
 
     if (ec == OneWireNg::EC_SUCCESS) {
-        _ow.writeByte(CMD_COPY_SCRATCHPAD, parasitic);
+        m_ow.writeByte(CMD_COPY_SCRATCHPAD, parasitic);
         waitForCompletion((copyTime <= 0 ? 0 : copyTime),
             parasitic, 0 /* not used */);
     }
     return ec;
 }
 
-OneWireNg::ErrorCode DSTherm::_recallEeprom(const OneWireNg::Id *id)
+OneWireNg::ErrorCode DSTherm::recallEeprom_(const OneWireNg::Id *id)
 {
     OneWireNg::ErrorCode ec =
-        (id ? _ow.addressSingle(*id) : _ow.addressAll());
+        (id ? m_ow.addressSingle(*id) : m_ow.addressAll());
 
     if (ec == OneWireNg::EC_SUCCESS)
-        _ow.writeByte(CMD_RECALL_E2);
+        m_ow.writeByte(CMD_RECALL_E2);
 
     return ec;
 }
 
-int DSTherm::_readPowerSupply(const OneWireNg::Id *id)
+int DSTherm::readPowerSupply_(const OneWireNg::Id *id)
 {
     int status = 1;
     OneWireNg::ErrorCode ec =
-        (id ? _ow.addressSingle(*id) : _ow.addressAll());
+        (id ? m_ow.addressSingle(*id) : m_ow.addressAll());
 
     if (ec == OneWireNg::EC_SUCCESS) {
-        _ow.writeByte(CMD_READ_POW_SUPPLY);
-        status = _ow.readBit();
+        m_ow.writeByte(CMD_READ_POW_SUPPLY);
+        status = m_ow.readBit();
     }
     return status;
 }
 
 OneWireNg::ErrorCode DSTherm::Scratchpad::writeScratchpad() const
 {
-    OneWireNg::ErrorCode ec = _ow.addressSingle(_id);
+    OneWireNg::ErrorCode ec = m_ow.addressSingle(m_id);
     if (ec == OneWireNg::EC_SUCCESS)
     {
         uint8_t cmd[4] = {
-            CMD_WRITE_SCRATCHPAD, _scrpd[2], _scrpd[3], _scrpd[4]
+            CMD_WRITE_SCRATCHPAD, m_scrpd[2], m_scrpd[3], m_scrpd[4]
         };
-        size_t len = (_id[0] == DS18S20 ? sizeof(cmd) - 1 : sizeof(cmd));
+        size_t len = (m_id[0] == DS18S20 ? sizeof(cmd) - 1 : sizeof(cmd));
 
-        _ow.writeBytes(cmd, len);
+        m_ow.writeBytes(cmd, len);
     }
     return ec;
 }
 
 long DSTherm::Scratchpad::getTemp() const
 {
-    long temp = ((long)(int8_t)_scrpd[1] << 8) | _scrpd[0];
+    long temp = ((long)(int8_t)m_scrpd[1] << 8) | m_scrpd[0];
 
-    if (_id[0] != DS18S20) {
-        unsigned res = (_scrpd[4] >> 5) & 3;
+    if (m_id[0] != DS18S20) {
+        unsigned res = (m_scrpd[4] >> 5) & 3;
 
         if (res < 3) {
             /* truncate fractional undefined bits */
@@ -244,10 +244,10 @@ long DSTherm::Scratchpad::getTemp() const
         temp = div2(temp * 1000, res + 1);
     } else {
 #if CONFIG_DS18S20_EXT_RES
-        if (_scrpd[7]) {
+        if (m_scrpd[7]) {
             /* truncate fractional part */
             temp = rsh(temp, 1) * 1000;
-            temp += ((1000L * (long)(int8_t)(_scrpd[7] - _scrpd[6])) / _scrpd[7]) - 250;
+            temp += ((1000L * (long)(int8_t)(m_scrpd[7] - m_scrpd[6])) / m_scrpd[7]) - 250;
         } else
 #endif
             temp = div2(temp * 1000, 1);
@@ -257,19 +257,19 @@ long DSTherm::Scratchpad::getTemp() const
 
 long DSTherm::Scratchpad::getTemp2() const
 {
-    long temp = ((long)(int8_t)_scrpd[1] << 8) | _scrpd[0];
+    long temp = ((long)(int8_t)m_scrpd[1] << 8) | m_scrpd[0];
 
-    if (_id[0] != DS18S20) {
-        unsigned res = (_scrpd[4] >> 5) & 3;
+    if (m_id[0] != DS18S20) {
+        unsigned res = (m_scrpd[4] >> 5) & 3;
 
         /* mask unused bits to zeroes */
         temp &= ~(long)((1 << (3 - res)) - 1);
     } else {
 #if CONFIG_DS18S20_EXT_RES
-        if (_scrpd[7]) {
+        if (m_scrpd[7]) {
             /* truncate fractional part, 16-scaled */
             temp = (temp & ~1L) << 3;
-            temp += (((long)(int8_t)(_scrpd[7] - _scrpd[6]) << 4) / _scrpd[7]) - 4;
+            temp += (((long)(int8_t)(m_scrpd[7] - m_scrpd[6]) << 4) / m_scrpd[7]) - 4;
         } else
 #endif
             temp <<= 3;

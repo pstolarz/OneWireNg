@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021,2022,2025 Piotr Stolarz
+ * Copyright (c) 2021-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_ONEWIRE__
-#define __OWNG_ONEWIRE__
+#ifndef OWNG_ONEWIRE
+#define OWNG_ONEWIRE
 
 #include <string.h>  /* memcpy */
 #include "OneWireNg_CurrentPlatform.h"
@@ -49,76 +49,76 @@ public:
      *     this @c begin() call will cause NULL pointer dereference inside
      *     @c OneWire logic.
      */
-    OneWire(): _ow(NULL) {}
+    OneWire(): m_ow(NULL) {}
 
-    OneWire(uint8_t pin): _ow(NULL) {
+    OneWire(uint8_t pin): m_ow(NULL) {
         begin(pin);
     }
 
     ~OneWire()
     {
-        if (_ow)
-            _ow->~OneWireNg();
+        if (m_ow)
+            m_ow->~OneWireNg();
 
-        _ow = NULL;
+        m_ow = NULL;
     }
 
     void begin(uint8_t pin)
     {
-        if (_ow)
-            _ow->~OneWireNg();
+        if (m_ow)
+            m_ow->~OneWireNg();
 
-        _ow = new (_ow_buf) OneWireNg_CurrentPlatform(
+        m_ow = new (m_ow_buf) OneWireNg_CurrentPlatform(
             pin,
             false   /* turn off internal pull-up */
         );
     }
 
     uint8_t reset(void) {
-        return (uint8_t)(_ow->reset() == OneWireNg::EC_SUCCESS);
+        return (uint8_t)(m_ow->reset() == OneWireNg::EC_SUCCESS);
     }
 
     void select(const uint8_t rom[8]) {
-        _ow->writeByte(OneWireNg::CMD_MATCH_ROM);
-        _ow->writeBytes(&rom[0], 8);
+        m_ow->writeByte(OneWireNg::CMD_MATCH_ROM);
+        m_ow->writeBytes(&rom[0], 8);
     }
 
     void skip(void) {
-        _ow->writeByte(OneWireNg::CMD_SKIP_ROM);
+        m_ow->writeByte(OneWireNg::CMD_SKIP_ROM);
     }
 
     void write(uint8_t v, uint8_t power = 0) {
-        _ow->writeByte(v, power != 0);
+        m_ow->writeByte(v, power != 0);
     }
 
     void write_bytes(const uint8_t *buf, uint16_t count, bool power = 0) {
-        _ow->writeBytes(buf, count, power != 0);
+        m_ow->writeBytes(buf, count, power != 0);
     }
 
     uint8_t read(void) {
-        return _ow->readByte();
+        return m_ow->readByte();
     }
 
     void read_bytes(uint8_t *buf, uint16_t count) {
-        _ow->readBytes(buf, count);
+        m_ow->readBytes(buf, count);
     }
 
     void write_bit(uint8_t v) {
-        _ow->writeBit(v);
+        m_ow->writeBit(v);
     }
 
     uint8_t read_bit(void) {
-        return (uint8_t)_ow->readBit();
+        return (uint8_t)m_ow->readBit();
     }
 
     void depower(void) {
-        _ow->powerBus(false);
+        m_ow->powerBus(false);
     }
 #if CONFIG_SEARCH_ENABLED
     void reset_search() {
-        _ow->searchReset();
+        m_ow->searchReset();
 # if (CONFIG_MAX_SEARCH_FILTERS > 0)
-        _ow->searchFilterDelAll();
+        m_ow->searchFilterDelAll();
 # endif
     }
 #endif
@@ -139,7 +139,7 @@ public:
      */
     void target_search(uint8_t family_code) {
         reset_search();
-        _ow->searchFilterAdd(family_code);
+        m_ow->searchFilterAdd(family_code);
     }
 #endif
 
@@ -148,7 +148,7 @@ public:
     {
         OneWireNg::Id id;
 
-        if (_ow->search(id, !search_mode) == OneWireNg::EC_MORE) {
+        if (m_ow->search(id, !search_mode) == OneWireNg::EC_MORE) {
             memcpy(newAddr, &id[0], sizeof(id));
             return true;
         } else {
@@ -180,8 +180,8 @@ public:
 #endif
 
 private:
-    ALLOC_ALIGNED uint8_t _ow_buf[sizeof(OneWireNg_CurrentPlatform)];
-    OneWireNg *_ow;
+    ALLOC_ALIGNED uint8_t m_ow_buf[sizeof(OneWireNg_CurrentPlatform)];
+    OneWireNg *m_ow;
 };
 
-#endif  /* __OWNG_ONEWIRE__ */
+#endif  /* OWNG_ONEWIRE */

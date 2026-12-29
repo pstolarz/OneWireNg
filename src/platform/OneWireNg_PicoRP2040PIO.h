@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_PICO_RP2040PIO__
-#define __OWNG_PICO_RP2040PIO__
+#ifndef OWNG_PICO_RP2040PIO
+#define OWNG_PICO_RP2040PIO
 
 #include "OneWireNg.h"
 
@@ -103,38 +103,40 @@ protected:
         INVALID_PROG = PROGS_NUM
     };
 #endif
-
-    uint _pin;    /** w1 bus pin */
+    /** w1 bus pin */
+    uint m_pin;
 
     /** PIO number */
-    int _pioNum;
+    int m_pioNum;
     /** PIO used */
-    PIO _pio;
+    PIO m_pio;
     /** PIO ref counters */
-    static uint _pioRefs[NUM_PIOS];
+    static uint s_pioRefs[NUM_PIOS];
 
-    uint _sm1;    /** PIO SM 1 */
+    /** PIO SM 1 */
+    uint m_sm1;
 #if CONFIG_RP2040_PIOSM_NUM_USED > 1
-    uint _sm2;    /** PIO SM 2 */
+    /** PIO SM 2 */
+    uint m_sm2;
 #endif
 
     /** PIO SM(s) common config */
-    pio_sm_config _pioCfg;
+    pio_sm_config m_pioCfg;
 
     /** Lastly executed program */
-    int _exeProg;
+    int m_exeProg;
 
     /** w1-bus GPIO bound to PIO flag */
-    bool _pioBound;
+    bool m_pioBound;
 
     /** PIO's w1 programs addresses */
-    uint _addrs[PROGS_NUM];
+    uint m_addrs[PROGS_NUM];
 
     /** PIO clock dividers for w1 programs */
-    uint _divs[PROGS_NUM];
+    uint m_divs[PROGS_NUM];
 
     /** Programs wrap addresses */
-    uint _wraps[PROGS_NUM];
+    uint m_wraps[PROGS_NUM];
 };
 
-#endif /* __OWNG_PICO_RP2040PIO__ */
+#endif /* OWNG_PICO_RP2040PIO */

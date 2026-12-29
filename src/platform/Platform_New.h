@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021,2022 Piotr Stolarz
+ * Copyright (c) 2021-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_PLATFORM_NEW__
-#define __OWNG_PLATFORM_NEW__
+#ifndef OWNG_PLATFORM_NEW
+#define OWNG_PLATFORM_NEW
 /*
  * The header defines inline new/delete operators. The main purpose for this
  * is to provide basic C++ allocation functionality as C's malloc(), free()
@@ -83,4 +83,4 @@ inline void operator delete[](void* ptr, size_t sz) NOEXCEPT {
 # endif /* _NEW */
 #endif
 
-#endif /* __OWNG_PLATFORM_NEW__ */
+#endif /* OWNG_PLATFORM_NEW */

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020-2022,2026 Piotr Stolarz
+ * Copyright (c) 2020-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_ARDUINO_STM32__
-#define __OWNG_ARDUINO_STM32__
+#ifndef OWNG_ARDUINO_STM32
+#define OWNG_ARDUINO_STM32
 
 #include <assert.h>
 #include "Arduino.h"
@@ -71,70 +71,70 @@ public:
 protected:
     TIME_CRITICAL int readDtaGpioIn()
     {
-        return (digitalReadFast(_dtaGpio.pinName) == LOW ? 0 : 1);
+        return (digitalReadFast(m_dtaGpio.pinName) == LOW ? 0 : 1);
     }
 
     TIME_CRITICAL void setDtaGpioAsInput()
     {
-        LL_GPIO_SetPinMode(_dtaGpio.gpio, _dtaGpio.ll_pin, LL_GPIO_MODE_INPUT);
+        LL_GPIO_SetPinMode(m_dtaGpio.gpio, m_dtaGpio.ll_pin, LL_GPIO_MODE_INPUT);
     }
 
 #if CONFIG_PWR_CTRL_ENABLED
     TIME_CRITICAL void writeGpioOut(int state, GpioType gpio)
     {
         if (gpio == GPIO_DTA) {
-            digitalWriteFast(_dtaGpio.pinName, state);
+            digitalWriteFast(m_dtaGpio.pinName, state);
         } else {
-            digitalWriteFast(_pwrCtrlGpio.pinName, state);
+            digitalWriteFast(m_pwrCtrlGpio.pinName, state);
         }
     }
 
     TIME_CRITICAL void setGpioAsOutput(int state, GpioType gpio)
     {
         if (gpio == GPIO_DTA) {
-            digitalWriteFast(_dtaGpio.pinName, state);
+            digitalWriteFast(m_dtaGpio.pinName, state);
             LL_GPIO_SetPinMode(
-                _dtaGpio.gpio, _dtaGpio.ll_pin, LL_GPIO_MODE_OUTPUT);
+                m_dtaGpio.gpio, m_dtaGpio.ll_pin, LL_GPIO_MODE_OUTPUT);
         } else {
-            digitalWriteFast(_pwrCtrlGpio.pinName, state);
+            digitalWriteFast(m_pwrCtrlGpio.pinName, state);
             LL_GPIO_SetPinMode(
-                _pwrCtrlGpio.gpio, _pwrCtrlGpio.ll_pin, LL_GPIO_MODE_OUTPUT);
+                m_pwrCtrlGpio.gpio, m_pwrCtrlGpio.ll_pin, LL_GPIO_MODE_OUTPUT);
         }
     }
 #else
     TIME_CRITICAL void writeGpioOut(int state)
     {
-        digitalWriteFast(_dtaGpio.pinName, state);
+        digitalWriteFast(m_dtaGpio.pinName, state);
     }
 
     TIME_CRITICAL void setGpioAsOutput(int state)
     {
-        digitalWriteFast(_dtaGpio.pinName, state);
-        LL_GPIO_SetPinMode(_dtaGpio.gpio, _dtaGpio.ll_pin, LL_GPIO_MODE_OUTPUT);
+        digitalWriteFast(m_dtaGpio.pinName, state);
+        LL_GPIO_SetPinMode(m_dtaGpio.gpio, m_dtaGpio.ll_pin, LL_GPIO_MODE_OUTPUT);
     }
 #endif /* CONFIG_PWR_CTRL_ENABLED */
 
 #if CONFIG_OVERDRIVE_ENABLED
     TIME_CRITICAL int touch1Overdrive()
     {
-        digitalWriteFast(_dtaGpio.pinName, 0);
-        LL_GPIO_SetPinMode(_dtaGpio.gpio, _dtaGpio.ll_pin, LL_GPIO_MODE_OUTPUT);
+        digitalWriteFast(m_dtaGpio.pinName, 0);
+        LL_GPIO_SetPinMode(m_dtaGpio.gpio, m_dtaGpio.ll_pin, LL_GPIO_MODE_OUTPUT);
 
         /* speed up low-to-high transition */
-        digitalWriteFast(_dtaGpio.pinName, 1);
-        LL_GPIO_SetPinMode(_dtaGpio.gpio, _dtaGpio.ll_pin, LL_GPIO_MODE_INPUT);
+        digitalWriteFast(m_dtaGpio.pinName, 1);
+        LL_GPIO_SetPinMode(m_dtaGpio.gpio, m_dtaGpio.ll_pin, LL_GPIO_MODE_INPUT);
 
-        return (digitalReadFast(_dtaGpio.pinName) == LOW ? 0 : 1);
+        return (digitalReadFast(m_dtaGpio.pinName) == LOW ? 0 : 1);
     }
 #endif
 
     void initDtaGpio(unsigned pin, bool pullUp)
     {
-        _dtaGpio.pinName = digitalPinToPinName(pin);
-        assert(_dtaGpio.pinName != NC);
+        m_dtaGpio.pinName = digitalPinToPinName(pin);
+        assert(m_dtaGpio.pinName != NC);
 
-        _dtaGpio.gpio = GPIO_PORT[STM_PORT(_dtaGpio.pinName)];
-        _dtaGpio.ll_pin = STM_LL_GPIO_PIN(_dtaGpio.pinName);
+        m_dtaGpio.gpio = GPIO_PORT[STM_PORT(m_dtaGpio.pinName)];
+        m_dtaGpio.ll_pin = STM_LL_GPIO_PIN(m_dtaGpio.pinName);
 
         pinMode(pin, (pullUp ? INPUT_PULLUP : INPUT));
         setupDtaGpio();
@@ -143,11 +143,11 @@ protected:
 #if CONFIG_PWR_CTRL_ENABLED
     void initPwrCtrlGpio(unsigned pin)
     {
-        _pwrCtrlGpio.pinName = digitalPinToPinName(pin);
-        assert(_pwrCtrlGpio.pinName != NC);
+        m_pwrCtrlGpio.pinName = digitalPinToPinName(pin);
+        assert(m_pwrCtrlGpio.pinName != NC);
 
-        _pwrCtrlGpio.gpio = GPIO_PORT[STM_PORT(_pwrCtrlGpio.pinName)];
-        _pwrCtrlGpio.ll_pin = STM_LL_GPIO_PIN(_pwrCtrlGpio.pinName);
+        m_pwrCtrlGpio.gpio = GPIO_PORT[STM_PORT(m_pwrCtrlGpio.pinName)];
+        m_pwrCtrlGpio.ll_pin = STM_LL_GPIO_PIN(m_pwrCtrlGpio.pinName);
 
         pinMode(pin, OUTPUT);
         setupPwrCtrlGpio(true);
@@ -157,14 +157,14 @@ protected:
         PinName pinName;
         GPIO_TypeDef *gpio;
         uint32_t ll_pin;
-    } _pwrCtrlGpio;
+    } m_pwrCtrlGpio;
 #endif
 
     struct {
         PinName pinName;
         GPIO_TypeDef *gpio;
         uint32_t ll_pin;
-    } _dtaGpio;
+    } m_dtaGpio;
 };
 
-#endif /* __OWNG_ARDUINO_STM32__ */
+#endif /* OWNG_ARDUINO_STM32 */

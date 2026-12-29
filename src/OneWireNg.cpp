@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019-2024 Piotr Stolarz
+ * Copyright (c) 2019-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -51,30 +51,30 @@
 #if (CONFIG_MAX_SEARCH_FILTERS > 0)
 OneWireNg::ErrorCode OneWireNg::searchFilterAdd(uint8_t code)
 {
-    for (int i = 0; i < _n_fltrs; i++) {
+    for (int i = 0; i < m_fltrs_n; i++) {
         /* check if the code is already added */
-        if (_fltrs[i].code == code)
+        if (m_fltrs[i].code == code)
             return EC_SUCCESS;
     }
 
-    if (_n_fltrs >= CONFIG_MAX_SEARCH_FILTERS)
+    if (m_fltrs_n >= CONFIG_MAX_SEARCH_FILTERS)
         return EC_FULL;
 
-    _fltrs[_n_fltrs].code = code;
-    _fltrs[_n_fltrs].ns = false;
-    _n_fltrs++;
+    m_fltrs[m_fltrs_n].code = code;
+    m_fltrs[m_fltrs_n].ns = false;
+    m_fltrs_n++;
 
     return EC_SUCCESS;
 }
 
 void OneWireNg::searchFilterDel(uint8_t code)
 {
-    for (int i = 0; i < _n_fltrs; i++) {
-        if (_fltrs[i].code == code) {
-            for (i++; i < _n_fltrs; i++)
-                _fltrs[i - 1] = _fltrs[i];
+    for (int i = 0; i < m_fltrs_n; i++) {
+        if (m_fltrs[i].code == code) {
+            for (i++; i < m_fltrs_n; i++)
+                m_fltrs[i - 1] = m_fltrs[i];
 
-            _n_fltrs--;
+            m_fltrs_n--;
             break;
         }
     }
@@ -92,22 +92,22 @@ void OneWireNg::searchFilterDel(uint8_t code)
  */
 inline int OneWireNg::searchFilterApply(uint8_t bm)
 {
-    if (!_n_fltrs)
+    if (!m_fltrs_n)
         /* no filtering - any bit value applies */
         return 2;
 
-    if (!_bao_reuse) {
-        _ba = _bo = 0;
-        _ba--; /* all 1s */
+    if (!m_bao_reuse) {
+        m_ba = m_bo = 0;
+        m_ba--; /* all 1s */
 
-        for (int i = 0; i < _n_fltrs; i++) {
-            if (!_fltrs[i].ns) {
-                _ba &= _fltrs[i].code;
-                _bo |= _fltrs[i].code;
+        for (int i = 0; i < m_fltrs_n; i++) {
+            if (!m_fltrs[i].ns) {
+                m_ba &= m_fltrs[i].code;
+                m_bo |= m_fltrs[i].code;
             }
         }
     }
-    return (!(_bo & bm) ? 0 : ((_ba & bm) ? 1 : 2));
+    return (!(m_bo & bm) ? 0 : ((m_ba & bm) ? 1 : 2));
 }
 
 /**
@@ -116,12 +116,12 @@ inline int OneWireNg::searchFilterApply(uint8_t bm)
  */
 inline void OneWireNg::searchFilterSelect(uint8_t bm, int bit)
 {
-    _bao_reuse = true;
+    m_bao_reuse = true;
 
-    for (int i = 0; i < _n_fltrs; i++) {
-        if (!_fltrs[i].ns) {
-            if ((_fltrs[i].code & bm) ^ (bit ? bm : 0))
-                _bao_reuse = !(_fltrs[i].ns = true);
+    for (int i = 0; i < m_fltrs_n; i++) {
+        if (!m_fltrs[i].ns) {
+            if ((m_fltrs[i].code & bm) ^ (bit ? bm : 0))
+                m_bao_reuse = !(m_fltrs[i].ns = true);
         }
     }
 }
@@ -131,10 +131,10 @@ inline void OneWireNg::searchFilterSelect(uint8_t bm, int bit)
  */
 inline void OneWireNg::searchFilterSelectAll()
 {
-    for (int i = 0; i < _n_fltrs; i++)
-        _fltrs[i].ns = false;
+    for (int i = 0; i < m_fltrs_n; i++)
+        m_fltrs[i].ns = false;
 
-    _bao_reuse = false;
+    m_bao_reuse = false;
 }
 #endif /* CONFIG_MAX_SEARCH_FILTERS */
 
@@ -194,9 +194,9 @@ inline OneWireNg::ErrorCode
             if (n_bt || (selBit = searchFilterApply(n_bm)) == 2)
 # endif
             {
-                if (n < _lzero) {
-                    selBit = ((_lsrch[n_bt] & n_bm) != 0);
-                } else if (n == _lzero) {
+                if (n < m_lzero) {
+                    selBit = ((m_lsrch[n_bt] & n_bm) != 0);
+                } else if (n == m_lzero) {
                     selBit = 1;
                 } else {
                     selBit = 0;
@@ -239,15 +239,15 @@ inline OneWireNg::ErrorCode
     return EC_SUCCESS;
 }
 
-# define __UPDATE_DISCREPANCY() \
-    (memcpy(_lsrch, id, sizeof(Id)), ((_lzero = lzero) < 0))
+# define UPDATE_DISCREPANCY() \
+    (memcpy(m_lsrch, id, sizeof(Id)), ((m_lzero = lzero) < 0))
 
 OneWireNg::ErrorCode OneWireNg::search(Id& id, bool alarm)
 {
     ErrorCode ec;
     int lzero;
 
-    if (_lzero < -1)
+    if (m_lzero < -1)
         /* search process finished; no more slave devices available */
         return EC_NO_DEVS;
 
@@ -273,7 +273,7 @@ restart:
 
 # if (CONFIG_MAX_SEARCH_FILTERS > 0)
         if (ec == EC_NO_DEVS) {
-            if (__UPDATE_DISCREPANCY())
+            if (UPDATE_DISCREPANCY())
                 return EC_NO_DEVS;
             else
                 goto restart;
@@ -287,11 +287,11 @@ restart:
     if (ec != EC_SUCCESS)
         return ec;
 
-    __UPDATE_DISCREPANCY();
+    UPDATE_DISCREPANCY();
     return EC_MORE;
 }
 
-# undef __UPDATE_DISCREPANCY
+# undef UPDATE_DISCREPANCY
 #endif /* CONFIG_SEARCH_ENABLED */
 
 uint8_t OneWireNg::crc8(const void *in, size_t len, uint8_t crc_in)

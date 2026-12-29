@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Piotr Stolarz
+ * Copyright (c) 2022-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -69,13 +69,13 @@
 #define REG_GPF14  ESP8266_REGISTER(0x80C)
 #define REG_GPF15  ESP8266_REGISTER(0x810)
 
-static volatile uint32_t *_gpioToFn_tab[16] = {
+static volatile uint32_t *gpioToFn_tab_[16] = {
     &REG_GPF0,  &REG_GPF1,  &REG_GPF2,  &REG_GPF3,
     &REG_GPF4,  &REG_GPF5,  &REG_GPF6,  &REG_GPF7,
     &REG_GPF8,  &REG_GPF9,  &REG_GPF10, &REG_GPF11,
     &REG_GPF12, &REG_GPF13, &REG_GPF14, &REG_GPF15
 };
-#define REG_GPF(p) (*_gpioToFn_tab[(p & 0xF)])
+#define REG_GPF(p) (*gpioToFn_tab_[(p & 0xF)])
 
 /* PIN Function Register (GPIO 16) */
 #define REG_GPF16  ESP8266_REGISTER(0x7A0)
@@ -112,33 +112,33 @@ static volatile uint32_t *_gpioToFn_tab[16] = {
     (((p) == 0 || (p) == 2 || (p) == 4 || (p) == 5) ? 0 : ((p) == 16) ? 1 : 3)
 
 
-#define __READ_GPIO(gs) \
+#define READ_GPIO(gs) \
     ((*gs.inReg & gs.bmsk) != 0)
 
-#define __WRITE0_GPIO(gs) REG_GPOC = gs.bmsk
-#define __WRITE0_GPIO16() REG_GP16O &= ~(uint32_t)1
+#define WRITE0_GPIO(gs) REG_GPOC = gs.bmsk
+#define WRITE0_GPIO16() REG_GP16O &= ~(uint32_t)1
 
-#define __WRITE1_GPIO(gs) REG_GPOS = gs.bmsk
-#define __WRITE1_GPIO16() REG_GP16O |= (uint32_t)1
+#define WRITE1_GPIO(gs) REG_GPOS = gs.bmsk
+#define WRITE1_GPIO16() REG_GP16O |= (uint32_t)1
 
-#define __WRITE_GPIO(gs, st) \
+#define WRITE_GPIO(gs, st) \
     if (gs.pin < 16) { \
-        if (st) { __WRITE1_GPIO(gs); } else { __WRITE0_GPIO(gs); } \
+        if (st) { WRITE1_GPIO(gs); } else { WRITE0_GPIO(gs); } \
     } else { \
-        if (st) { __WRITE1_GPIO16(); } else { __WRITE0_GPIO16(); } \
+        if (st) { WRITE1_GPIO16(); } else { WRITE0_GPIO16(); } \
     }
 
-#define __GPIO_SET_INPUT(gs) REG_GPEC = gs.bmsk
-#define __GPIO16_SET_INPUT() REG_GP16E &= ~(uint32_t)1
+#define GPIO_SET_INPUT(gs) REG_GPEC = gs.bmsk
+#define GPIO16_SET_INPUT() REG_GP16E &= ~(uint32_t)1
 
-#define __GPIO_AS_INPUT(gs) \
-    if (gs.pin < 16) { __GPIO_SET_INPUT(gs); } else { __GPIO16_SET_INPUT(); }
+#define GPIO_AS_INPUT(gs) \
+    if (gs.pin < 16) { GPIO_SET_INPUT(gs); } else { GPIO16_SET_INPUT(); }
 
-#define __GPIO_SET_OUTPUT(gs) REG_GPES = gs.bmsk
-#define __GPIO16_SET_OUTPUT() REG_GP16E |= (uint32_t)1
+#define GPIO_SET_OUTPUT(gs) REG_GPES = gs.bmsk
+#define GPIO16_SET_OUTPUT() REG_GP16E |= (uint32_t)1
 
-#define __GPIO_AS_OUTPUT(gs) \
-    if (gs.pin < 16) { __GPIO_SET_OUTPUT(gs); } else { __GPIO16_SET_OUTPUT(); }
+#define GPIO_AS_OUTPUT(gs) \
+    if (gs.pin < 16) { GPIO_SET_OUTPUT(gs); } else { GPIO16_SET_OUTPUT(); }
 
 /*
  * Set mode to GPIO.
@@ -159,12 +159,12 @@ static void pinInit(uint8_t pin)
 
 TIME_CRITICAL int OneWireNg_ArduinoIdfESP8266::readDtaGpioIn()
 {
-    return __READ_GPIO(_dtaGpio);
+    return READ_GPIO(m_dtaGpio);
 }
 
 TIME_CRITICAL void OneWireNg_ArduinoIdfESP8266::setDtaGpioAsInput()
 {
-    __GPIO_AS_INPUT(_dtaGpio);
+    GPIO_AS_INPUT(m_dtaGpio);
 }
 
 #if CONFIG_PWR_CTRL_ENABLED
@@ -172,9 +172,9 @@ TIME_CRITICAL void OneWireNg_ArduinoIdfESP8266::writeGpioOut(
     int state, GpioType gpio)
 {
     if (gpio == GPIO_DTA) {
-        __WRITE_GPIO(_dtaGpio, state);
+        WRITE_GPIO(m_dtaGpio, state);
     } else {
-        __WRITE_GPIO(_pwrCtrlGpio, state);
+        WRITE_GPIO(m_pwrCtrlGpio, state);
     }
 }
 
@@ -182,47 +182,47 @@ TIME_CRITICAL void OneWireNg_ArduinoIdfESP8266::setGpioAsOutput(
     int state, GpioType gpio)
 {
     if (gpio == GPIO_DTA) {
-        __WRITE_GPIO(_dtaGpio, state);
-        __GPIO_AS_OUTPUT(_dtaGpio);
+        WRITE_GPIO(m_dtaGpio, state);
+        GPIO_AS_OUTPUT(m_dtaGpio);
     } else {
-        __WRITE_GPIO(_pwrCtrlGpio, state);
-        __GPIO_AS_OUTPUT(_pwrCtrlGpio);
+        WRITE_GPIO(m_pwrCtrlGpio, state);
+        GPIO_AS_OUTPUT(m_pwrCtrlGpio);
     }
 }
 #else
 TIME_CRITICAL void OneWireNg_ArduinoIdfESP8266::writeGpioOut(int state)
 {
-    __WRITE_GPIO(_dtaGpio, state);
+    WRITE_GPIO(m_dtaGpio, state);
 }
 
 TIME_CRITICAL void OneWireNg_ArduinoIdfESP8266::setGpioAsOutput(int state)
 {
-    __WRITE_GPIO(_dtaGpio, state);
-    __GPIO_AS_OUTPUT(_dtaGpio);
+    WRITE_GPIO(m_dtaGpio, state);
+    GPIO_AS_OUTPUT(m_dtaGpio);
 }
 #endif /* CONFIG_PWR_CTRL_ENABLED */
 
 #if CONFIG_OVERDRIVE_ENABLED
 TIME_CRITICAL int OneWireNg_ArduinoIdfESP8266::touch1Overdrive()
 {
-    if (_dtaGpio.pin < 16)
+    if (m_dtaGpio.pin < 16)
     {
-        __WRITE0_GPIO(_dtaGpio);
-        __GPIO_SET_OUTPUT(_dtaGpio);
+        WRITE0_GPIO(m_dtaGpio);
+        GPIO_SET_OUTPUT(m_dtaGpio);
 
         /* speed up low-to-high transition */
-        __WRITE1_GPIO(_dtaGpio);
-        __GPIO_SET_INPUT(_dtaGpio);
+        WRITE1_GPIO(m_dtaGpio);
+        GPIO_SET_INPUT(m_dtaGpio);
     } else
     {
-        __WRITE0_GPIO16();
-        __GPIO16_SET_OUTPUT();
+        WRITE0_GPIO16();
+        GPIO16_SET_OUTPUT();
 
         /* speed up low-to-high transition */
-        __WRITE1_GPIO16();
-        __GPIO16_SET_INPUT();
+        WRITE1_GPIO16();
+        GPIO16_SET_INPUT();
     }
-    return __READ_GPIO(_dtaGpio);
+    return READ_GPIO(m_dtaGpio);
 }
 #endif
 
@@ -236,9 +236,9 @@ void OneWireNg_ArduinoIdfESP8266::initDtaGpio(unsigned pin, bool pullUp)
     ccntUpdateCpuFreqMHz();
 #endif
 
-    _dtaGpio.pin = pin;
-    _dtaGpio.bmsk = (pin < 16 ? (uint32_t)(1UL << pin) : 1);
-    _dtaGpio.inReg = (pin < 16 ? &REG_GPI : &REG_GP16I);
+    m_dtaGpio.pin = pin;
+    m_dtaGpio.bmsk = (pin < 16 ? (uint32_t)(1UL << pin) : 1);
+    m_dtaGpio.inReg = (pin < 16 ? &REG_GPI : &REG_GP16I);
 
     pinInit(pin);
     if (pullUp) {
@@ -253,25 +253,25 @@ void OneWireNg_ArduinoIdfESP8266::initPwrCtrlGpio(unsigned pin)
 {
     assert(pin <= 16);
 
-    _pwrCtrlGpio.pin = pin;
-    _pwrCtrlGpio.bmsk = (pin < 16 ? (uint32_t)(1UL << pin) : 1);
+    m_pwrCtrlGpio.pin = pin;
+    m_pwrCtrlGpio.bmsk = (pin < 16 ? (uint32_t)(1UL << pin) : 1);
 
     pinInit(pin);
     setupPwrCtrlGpio(true);
 }
 #endif
 
-#undef __GPIO_AS_OUTPUT
-#undef __GPIO16_SET_OUTPUT
-#undef __GPIO_SET_OUTPUT
-#undef __GPIO_AS_INPUT
-#undef __GPIO16_SET_INPUT
-#undef __GPIO_SET_INPUT
-#undef __WRITE_GPIO
-#undef __WRITE1_GPIO16
-#undef __WRITE1_GPIO
-#undef __WRITE0_GPIO16
-#undef __WRITE0_GPIO
-#undef __READ_GPIO
+#undef GPIO_AS_OUTPUT
+#undef GPIO16_SET_OUTPUT
+#undef GPIO_SET_OUTPUT
+#undef GPIO_AS_INPUT
+#undef GPIO16_SET_INPUT
+#undef GPIO_SET_INPUT
+#undef WRITE_GPIO
+#undef WRITE1_GPIO16
+#undef WRITE1_GPIO
+#undef WRITE0_GPIO16
+#undef WRITE0_GPIO
+#undef READ_GPIO
 
 #endif /* ESP8266 */

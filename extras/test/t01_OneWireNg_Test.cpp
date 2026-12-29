@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019-2023 Piotr Stolarz
+ * Copyright (c) 2019-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -65,7 +65,7 @@ class OneWireNg_Test: OneWireNg
 {
 private:
     OneWireNg_Test() {
-        _slaves_n = 0;
+        m_slaves_n = 0;
     }
 
     int searchHandler(int bit)
@@ -73,40 +73,40 @@ private:
         bit = (bit != 0);   /* 0/1 conversion */
         int resAnd = bit;
 
-        int bit_n = (_trans_n-8) / 3;
-        int trpl_n = (_trans_n-8) % 3;
+        int bit_n = (m_trans_n-8) / 3;
+        int trpl_n = (m_trans_n-8) % 3;
 
-        for (int i = 0; i < _slaves_n; i++)
+        for (int i = 0; i < m_slaves_n; i++)
         {
-            if (!_slaves[i].srchIdle)
+            if (!m_slaves[i].srchIdle)
             {
-                int bv = (_slaves[i].id[bit_n >> 3] & (1 << (bit_n & 7))) != 0;
+                int bv = (m_slaves[i].id[bit_n >> 3] & (1 << (bit_n & 7))) != 0;
 
                 if (trpl_n == 2) {
                     /* select bit */
                     if ((bv ^ bit) != 0)
-                        _slaves[i].srchIdle = true;
+                        m_slaves[i].srchIdle = true;
                 } else {
                     /* presence bit */
                     resAnd = resAnd && (!trpl_n ? bv : !bv);
                 }
             }
         }
-        _trans_n++;
+        m_trans_n++;
         return resAnd;
     }
 
     void addSlave(const Id& id)
     {
-        if (_slaves_n < MAX_TEST_SLAVES) {
-            memcpy(&_slaves[_slaves_n].id, &id, sizeof(Id));
-            _slaves[_slaves_n].srchIdle = false;
-            _slaves_n++;
+        if (m_slaves_n < MAX_TEST_SLAVES) {
+            memcpy(&m_slaves[m_slaves_n].id, &id, sizeof(Id));
+            m_slaves[m_slaves_n].srchIdle = false;
+            m_slaves_n++;
         }
     }
 
     void delAllslaves() {
-        _slaves_n = 0;
+        m_slaves_n = 0;
     }
 
     static bool cmpId(const Id& id1, const Id& id2)
@@ -123,48 +123,48 @@ private:
         printf("\n");
     }
 
-    int _trans_n;   /* number of transmitted bits after reset */
-    uint8_t _cmd;   /* command id */
+    int m_trans_n;   /* number of transmitted bits after reset */
+    uint8_t m_cmd;   /* command id */
 
     /* emulated slave devices connected to the bus */
     struct {
         Id id;
         bool srchIdle;
-    } _slaves[MAX_TEST_SLAVES];
-    int _slaves_n;
+    } m_slaves[MAX_TEST_SLAVES];
+    int m_slaves_n;
 
 public:
     ErrorCode reset()
     {
-        _trans_n = 0;
-        _cmd = 0x00;
+        m_trans_n = 0;
+        m_cmd = 0x00;
 
-        for (int i = 0; i < _slaves_n; i++)
-            _slaves[i].srchIdle = false;
+        for (int i = 0; i < m_slaves_n; i++)
+            m_slaves[i].srchIdle = false;
 
-        return (_slaves_n > 0 ? EC_SUCCESS : EC_NO_DEVS);
+        return (m_slaves_n > 0 ? EC_SUCCESS : EC_NO_DEVS);
     }
 
     int touchBit(int bit, bool power)
     {
         (void)power;
 
-        if (_trans_n < 8)
+        if (m_trans_n < 8)
         {
             /* read until completed command id */
-            if (bit) _cmd |= (1 << _trans_n);
-            _trans_n++;
+            if (bit) m_cmd |= (1 << m_trans_n);
+            m_trans_n++;
             return (bit != 0);
         }
 
-        switch (_cmd)
+        switch (m_cmd)
         {
         case CMD_SEARCH_ROM:
         case CMD_SEARCH_ROM_COND:
             return searchHandler(bit);
 
         default:
-            _trans_n++;
+            m_trans_n++;
             return (bit != 0);
         }
     }
@@ -282,31 +282,31 @@ public:
     static void test_filter()
     {
         OneWireNg_Test ow;
-        assert(!ow._n_fltrs);
+        assert(!ow.m_fltrs_n);
 
         int i;
         for (i = 0; i < CONFIG_MAX_SEARCH_FILTERS; i++) {
             assert(ow.searchFilterAdd(i+1) == EC_SUCCESS);
-            assert(!ow._fltrs[i].ns);
+            assert(!ow.m_fltrs[i].ns);
         }
-        assert(ow._n_fltrs == CONFIG_MAX_SEARCH_FILTERS);
+        assert(ow.m_fltrs_n == CONFIG_MAX_SEARCH_FILTERS);
 
         /* already exist */
         assert(ow.searchFilterAdd(1) == EC_SUCCESS);
-        assert(ow._n_fltrs == CONFIG_MAX_SEARCH_FILTERS);
+        assert(ow.m_fltrs_n == CONFIG_MAX_SEARCH_FILTERS);
 
         assert(ow.searchFilterAdd(0) == EC_FULL);
-        assert(ow._n_fltrs == CONFIG_MAX_SEARCH_FILTERS);
+        assert(ow.m_fltrs_n == CONFIG_MAX_SEARCH_FILTERS);
 
         ow.searchFilterDel(0);
-        assert(ow._n_fltrs == CONFIG_MAX_SEARCH_FILTERS);
+        assert(ow.m_fltrs_n == CONFIG_MAX_SEARCH_FILTERS);
 
         ow.searchFilterDel(1);
-        assert(ow._n_fltrs == CONFIG_MAX_SEARCH_FILTERS-1 &&
-            ow._fltrs[0].code == 2);
+        assert(ow.m_fltrs_n == CONFIG_MAX_SEARCH_FILTERS-1 &&
+            ow.m_fltrs[0].code == 2);
 
         ow.searchFilterDelAll();
-        assert(!ow._n_fltrs);
+        assert(!ow.m_fltrs_n);
 
         assert(ow.searchFilterApply(1 << 0) == 2);
 
@@ -320,24 +320,24 @@ public:
         assert(ow.searchFilterApply(1 << 3) == 2);
 
         ow.searchFilterSelect((1 << 3), 1);
-        assert(ow._fltrs[0].ns &&
-           !ow._fltrs[1].ns &&
-            ow._fltrs[2].ns &&
-           !ow._fltrs[3].ns &&
-           !ow._fltrs[4].ns);
+        assert(ow.m_fltrs[0].ns &&
+           !ow.m_fltrs[1].ns &&
+            ow.m_fltrs[2].ns &&
+           !ow.m_fltrs[3].ns &&
+           !ow.m_fltrs[4].ns);
 
         assert(ow.searchFilterApply(1 << 3) == 1);
 
         ow.searchFilterSelectAll();
-        for (i = 0; i < ow._n_fltrs; i++)
-            assert(!ow._fltrs[1].ns);
+        for (i = 0; i < ow.m_fltrs_n; i++)
+            assert(!ow.m_fltrs[1].ns);
 
         ow.searchFilterSelect((1 << 3), 0);
-        assert(!ow._fltrs[0].ns &&
-           ow._fltrs[1].ns &&
-           !ow._fltrs[2].ns &&
-           ow._fltrs[3].ns &&
-           ow._fltrs[4].ns);
+        assert(!ow.m_fltrs[0].ns &&
+           ow.m_fltrs[1].ns &&
+           !ow.m_fltrs[2].ns &&
+           ow.m_fltrs[3].ns &&
+           ow.m_fltrs[4].ns);
 
         assert(!ow.searchFilterApply(1 << 3));
 

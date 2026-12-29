@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021,2022 Piotr Stolarz
+ * Copyright (c) 2021-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_ARDUINO_MBED_HAL__
-#define __OWNG_ARDUINO_MBED_HAL__
+#ifndef OWNG_ARDUINO_MBED_HAL
+#define OWNG_ARDUINO_MBED_HAL
 
 #ifdef ARDUINO
 # include "Arduino.h"
@@ -73,58 +73,58 @@ public:
 protected:
     TIME_CRITICAL int readDtaGpioIn()
     {
-        return (gpio_read(&_dtaGpio) != 0);
+        return (gpio_read(&m_dtaGpio) != 0);
     }
 
     TIME_CRITICAL void setDtaGpioAsInput()
     {
-        gpio_dir(&_dtaGpio, PIN_INPUT);
+        gpio_dir(&m_dtaGpio, PIN_INPUT);
     }
 
 #if CONFIG_PWR_CTRL_ENABLED
     TIME_CRITICAL void writeGpioOut(int state, GpioType gpio)
     {
         if (gpio == GPIO_DTA) {
-            gpio_write(&_dtaGpio, state);
+            gpio_write(&m_dtaGpio, state);
         } else {
-            gpio_write(&_pwrCtrlGpio, state);
+            gpio_write(&m_pwrCtrlGpio, state);
         }
     }
 
     TIME_CRITICAL void setGpioAsOutput(int state, GpioType gpio)
     {
         if (gpio == GPIO_DTA) {
-            gpio_write(&_dtaGpio, state);
-            gpio_dir(&_dtaGpio, PIN_OUTPUT);
+            gpio_write(&m_dtaGpio, state);
+            gpio_dir(&m_dtaGpio, PIN_OUTPUT);
         } else {
-            gpio_write(&_pwrCtrlGpio, state);
-            gpio_dir(&_pwrCtrlGpio, PIN_OUTPUT);
+            gpio_write(&m_pwrCtrlGpio, state);
+            gpio_dir(&m_pwrCtrlGpio, PIN_OUTPUT);
         }
     }
 #else
     TIME_CRITICAL void writeGpioOut(int state)
     {
-        gpio_write(&_dtaGpio, state);
+        gpio_write(&m_dtaGpio, state);
     }
 
     TIME_CRITICAL void setGpioAsOutput(int state)
     {
-        gpio_write(&_dtaGpio, state);
-        gpio_dir(&_dtaGpio, PIN_OUTPUT);
+        gpio_write(&m_dtaGpio, state);
+        gpio_dir(&m_dtaGpio, PIN_OUTPUT);
     }
 #endif /* CONFIG_PWR_CTRL_ENABLED */
 
 #if CONFIG_OVERDRIVE_ENABLED
     TIME_CRITICAL int touch1Overdrive()
     {
-        gpio_write(&_dtaGpio, 0);
-        gpio_dir(&_dtaGpio, PIN_OUTPUT);
+        gpio_write(&m_dtaGpio, 0);
+        gpio_dir(&m_dtaGpio, PIN_OUTPUT);
 
         /* speed up low-to-high transition */
-        gpio_write(&_dtaGpio, 1);
-        gpio_dir(&_dtaGpio, PIN_INPUT);
+        gpio_write(&m_dtaGpio, 1);
+        gpio_dir(&m_dtaGpio, PIN_INPUT);
 
-        return (gpio_read(&_dtaGpio) != 0);
+        return (gpio_read(&m_dtaGpio) != 0);
     }
 #endif
 
@@ -136,7 +136,7 @@ protected:
 #else
         PinName pinName = (PinName)pin;
 #endif
-        gpio_init_in_ex(&_dtaGpio, pinName, (pullUp ? INPUT_PULLUP : INPUT));
+        gpio_init_in_ex(&m_dtaGpio, pinName, (pullUp ? INPUT_PULLUP : INPUT));
         setupDtaGpio();
     }
 
@@ -149,14 +149,14 @@ protected:
 #else
         PinName pinName = (PinName)pin;
 #endif
-        gpio_init_out(&_pwrCtrlGpio, pinName);
+        gpio_init_out(&m_pwrCtrlGpio, pinName);
         setupPwrCtrlGpio(true);
     }
 
-    gpio_t _pwrCtrlGpio;
+    gpio_t m_pwrCtrlGpio;
 #endif
 
-    gpio_t _dtaGpio;
+    gpio_t m_dtaGpio;
 };
 
-#endif /* __OWNG_ARDUINO_MBED_HAL__ */
+#endif /* OWNG_ARDUINO_MBED_HAL */

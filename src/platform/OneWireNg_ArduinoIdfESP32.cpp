@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022,2024,2026 Piotr Stolarz
+ * Copyright (c) 2022-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -29,11 +29,11 @@
 #include "soc/gpio_struct.h"
 #include "platform/Platform_TimeCritical.h"
 
-#define __INPUT  0x01
-#define __OUTPUT 0x02
-#define __PULLUP 0x04
+#define INPUT  0x01
+#define OUTPUT 0x02
+#define PULLUP 0x04
 
-static void _pinMode(uint8_t pin, uint8_t mode)
+static void pinMode_(uint8_t pin, uint8_t mode)
 {
     gpio_config_t conf = {
         .pin_bit_mask = (1ULL << pin),
@@ -45,8 +45,8 @@ static void _pinMode(uint8_t pin, uint8_t mode)
         .hys_ctrl_mode = GPIO_HYS_SOFT_DISABLE,
 #endif
     };
-    conf.mode = (gpio_mode_t)(mode & (__INPUT | __OUTPUT));
-    if (mode & __PULLUP) {
+    conf.mode = (gpio_mode_t)(mode & (INPUT | OUTPUT));
+    if (mode & PULLUP) {
         conf.pull_up_en = GPIO_PULLUP_ENABLE;
     }
     gpio_config(&conf);
@@ -83,33 +83,33 @@ static void _pinMode(uint8_t pin, uint8_t mode)
 # define REG_GPIO_MOD_CLR_HI GPIO.enable1_w1tc.val
 #endif
 
-#define __READ_GPIO(gs) \
+#define READ_GPIO(gs) \
     ((*gs.inReg & gs.bmsk) != 0)
 
-#define __WRITE0_GPIO(gs) \
+#define WRITE0_GPIO(gs) \
     *gs.outClrReg = gs.bmsk
 
-#define __WRITE1_GPIO(gs) \
+#define WRITE1_GPIO(gs) \
     *gs.outSetReg = gs.bmsk
 
-#define __WRITE_GPIO(gs, st) \
-    if (st) __WRITE1_GPIO(gs); \
-    else __WRITE0_GPIO(gs)
+#define WRITE_GPIO(gs, st) \
+    if (st) WRITE1_GPIO(gs); \
+    else WRITE0_GPIO(gs)
 
-#define __GPIO_AS_INPUT(gs) \
+#define GPIO_AS_INPUT(gs) \
     *gs.modClrReg = gs.bmsk
 
-#define __GPIO_AS_OUTPUT(gs) \
+#define GPIO_AS_OUTPUT(gs) \
     *gs.modSetReg = gs.bmsk
 
 TIME_CRITICAL int OneWireNg_ArduinoIdfESP32::readDtaGpioIn()
 {
-    return __READ_GPIO(_dtaGpio);
+    return READ_GPIO(m_dtaGpio);
 }
 
 TIME_CRITICAL void OneWireNg_ArduinoIdfESP32::setDtaGpioAsInput()
 {
-    __GPIO_AS_INPUT(_dtaGpio);
+    GPIO_AS_INPUT(m_dtaGpio);
 }
 
 #if CONFIG_PWR_CTRL_ENABLED
@@ -117,9 +117,9 @@ TIME_CRITICAL void OneWireNg_ArduinoIdfESP32::writeGpioOut(
     int state, GpioType gpio)
 {
     if (gpio == GPIO_DTA) {
-        __WRITE_GPIO(_dtaGpio, state);
+        WRITE_GPIO(m_dtaGpio, state);
     } else {
-        __WRITE_GPIO(_pwrCtrlGpio, state);
+        WRITE_GPIO(m_pwrCtrlGpio, state);
     }
 }
 
@@ -127,37 +127,37 @@ TIME_CRITICAL void OneWireNg_ArduinoIdfESP32::setGpioAsOutput(
     int state, GpioType gpio)
 {
     if (gpio == GPIO_DTA) {
-        __WRITE_GPIO(_dtaGpio, state);
-        __GPIO_AS_OUTPUT(_dtaGpio);
+        WRITE_GPIO(m_dtaGpio, state);
+        GPIO_AS_OUTPUT(m_dtaGpio);
     } else {
-        __WRITE_GPIO(_pwrCtrlGpio, state);
-        __GPIO_AS_OUTPUT(_pwrCtrlGpio);
+        WRITE_GPIO(m_pwrCtrlGpio, state);
+        GPIO_AS_OUTPUT(m_pwrCtrlGpio);
     }
 }
 #else
 TIME_CRITICAL void OneWireNg_ArduinoIdfESP32::writeGpioOut(int state)
 {
-    __WRITE_GPIO(_dtaGpio, state);
+    WRITE_GPIO(m_dtaGpio, state);
 }
 
 TIME_CRITICAL void OneWireNg_ArduinoIdfESP32::setGpioAsOutput(int state)
 {
-    __WRITE_GPIO(_dtaGpio, state);
-    __GPIO_AS_OUTPUT(_dtaGpio);
+    WRITE_GPIO(m_dtaGpio, state);
+    GPIO_AS_OUTPUT(m_dtaGpio);
 }
 #endif /* CONFIG_PWR_CTRL_ENABLED */
 
 #if CONFIG_OVERDRIVE_ENABLED
 TIME_CRITICAL int OneWireNg_ArduinoIdfESP32::touch1Overdrive()
 {
-    __WRITE0_GPIO(_dtaGpio);
-    __GPIO_AS_OUTPUT(_dtaGpio);
+    WRITE0_GPIO(m_dtaGpio);
+    GPIO_AS_OUTPUT(m_dtaGpio);
 
     /* speed up low-to-high transition */
-    __WRITE1_GPIO(_dtaGpio);
-    __GPIO_AS_INPUT(_dtaGpio);
+    WRITE1_GPIO(m_dtaGpio);
+    GPIO_AS_INPUT(m_dtaGpio);
 
-    return __READ_GPIO(_dtaGpio);
+    return READ_GPIO(m_dtaGpio);
 }
 #endif
 
@@ -171,24 +171,24 @@ void OneWireNg_ArduinoIdfESP32::initDtaGpio(unsigned pin, bool pullUp)
 #endif
 
     if (pin < 32) {
-        _dtaGpio.bmsk = (uint32_t)(1UL << pin);
-        _dtaGpio.inReg = &REG_GPIO_IN_LO;
-        _dtaGpio.outSetReg = &REG_GPIO_OUT_SET_LO;
-        _dtaGpio.outClrReg = &REG_GPIO_OUT_CLR_LO;
-        _dtaGpio.modSetReg = &REG_GPIO_MOD_SET_LO;
-        _dtaGpio.modClrReg = &REG_GPIO_MOD_CLR_LO;
+        m_dtaGpio.bmsk = (uint32_t)(1UL << pin);
+        m_dtaGpio.inReg = &REG_GPIO_IN_LO;
+        m_dtaGpio.outSetReg = &REG_GPIO_OUT_SET_LO;
+        m_dtaGpio.outClrReg = &REG_GPIO_OUT_CLR_LO;
+        m_dtaGpio.modSetReg = &REG_GPIO_MOD_SET_LO;
+        m_dtaGpio.modClrReg = &REG_GPIO_MOD_CLR_LO;
     }
 #if (GPIO_PIN_COUNT > 32)
     else {
-        _dtaGpio.bmsk = (uint32_t)(1UL << (pin - 32));
-        _dtaGpio.inReg = &REG_GPIO_IN_HI;
-        _dtaGpio.outSetReg = &REG_GPIO_OUT_SET_HI;
-        _dtaGpio.outClrReg = &REG_GPIO_OUT_CLR_HI;
-        _dtaGpio.modSetReg = &REG_GPIO_MOD_SET_HI;
-        _dtaGpio.modClrReg = &REG_GPIO_MOD_CLR_HI;
+        m_dtaGpio.bmsk = (uint32_t)(1UL << (pin - 32));
+        m_dtaGpio.inReg = &REG_GPIO_IN_HI;
+        m_dtaGpio.outSetReg = &REG_GPIO_OUT_SET_HI;
+        m_dtaGpio.outClrReg = &REG_GPIO_OUT_CLR_HI;
+        m_dtaGpio.modSetReg = &REG_GPIO_MOD_SET_HI;
+        m_dtaGpio.modClrReg = &REG_GPIO_MOD_CLR_HI;
     }
 #endif
-    _pinMode(pin, __INPUT | (pullUp ? __PULLUP : 0));
+    pinMode_(pin, INPUT | (pullUp ? PULLUP : 0));
     setupDtaGpio();
 }
 
@@ -198,35 +198,35 @@ void OneWireNg_ArduinoIdfESP32::initPwrCtrlGpio(unsigned pin)
     assert(GPIO_IS_VALID_GPIO((int)pin) && GPIO_IS_VALID_OUTPUT_GPIO((int)pin));
 
     if (pin < 32) {
-        _pwrCtrlGpio.bmsk = (uint32_t)(1UL << pin);
-        _pwrCtrlGpio.outSetReg = &REG_GPIO_OUT_SET_LO;
-        _pwrCtrlGpio.outClrReg = &REG_GPIO_OUT_CLR_LO;
-        _pwrCtrlGpio.modSetReg = &REG_GPIO_MOD_SET_LO;
-        _pwrCtrlGpio.modClrReg = &REG_GPIO_MOD_CLR_LO;
+        m_pwrCtrlGpio.bmsk = (uint32_t)(1UL << pin);
+        m_pwrCtrlGpio.outSetReg = &REG_GPIO_OUT_SET_LO;
+        m_pwrCtrlGpio.outClrReg = &REG_GPIO_OUT_CLR_LO;
+        m_pwrCtrlGpio.modSetReg = &REG_GPIO_MOD_SET_LO;
+        m_pwrCtrlGpio.modClrReg = &REG_GPIO_MOD_CLR_LO;
     }
 # if (GPIO_PIN_COUNT > 32)
     else {
-        _pwrCtrlGpio.bmsk = (uint32_t)(1UL << (pin - 32));
-        _pwrCtrlGpio.outSetReg = &REG_GPIO_OUT_SET_HI;
-        _pwrCtrlGpio.outClrReg = &REG_GPIO_OUT_CLR_HI;
-        _pwrCtrlGpio.modSetReg = &REG_GPIO_MOD_SET_HI;
-        _pwrCtrlGpio.modClrReg = &REG_GPIO_MOD_CLR_HI;
+        m_pwrCtrlGpio.bmsk = (uint32_t)(1UL << (pin - 32));
+        m_pwrCtrlGpio.outSetReg = &REG_GPIO_OUT_SET_HI;
+        m_pwrCtrlGpio.outClrReg = &REG_GPIO_OUT_CLR_HI;
+        m_pwrCtrlGpio.modSetReg = &REG_GPIO_MOD_SET_HI;
+        m_pwrCtrlGpio.modClrReg = &REG_GPIO_MOD_CLR_HI;
     }
 # endif
-    _pinMode(pin, __OUTPUT);
+    pinMode_(pin, OUTPUT);
     setupPwrCtrlGpio(true);
 }
 #endif /* CONFIG_PWR_CTRL_ENABLED */
 
-#undef __GPIO_AS_OUTPUT
-#undef __GPIO_AS_INPUT
-#undef __WRITE_GPIO
-#undef __WRITE1_GPIO
-#undef __WRITE0_GPIO
-#undef __READ_GPIO
+#undef GPIO_AS_OUTPUT
+#undef GPIO_AS_INPUT
+#undef WRITE_GPIO
+#undef WRITE1_GPIO
+#undef WRITE0_GPIO
+#undef READ_GPIO
 
-#undef __PULLUP
-#undef __OUTPUT
-#undef __INPUT
+#undef PULLUP
+#undef OUTPUT
+#undef INPUT
 
 #endif /* ESP32 */

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020-2022 Piotr Stolarz
+ * Copyright (c) 2020-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_ARDUINO_SAM__
-#define __OWNG_ARDUINO_SAM__
+#ifndef OWNG_ARDUINO_SAM
+#define OWNG_ARDUINO_SAM
 
 #include <assert.h>
 #include "Arduino.h"
@@ -25,17 +25,17 @@
 # define ARDSAM_PIN_STATUS_UPDATE 0
 #endif
 
-#define __READ_GPIO(gs) \
+#define READ_GPIO(gs) \
     ((*gs.inReg & gs.bmsk) != 0)
 
-#define __WRITE_GPIO(gs, st) \
+#define WRITE_GPIO(gs, st) \
     if (st) *gs.outSetReg = gs.bmsk; \
     else *gs.outClrReg = gs.bmsk
 
-#define __GPIO_AS_INPUT(gs) \
+#define GPIO_AS_INPUT(gs) \
     *gs.modClrReg = gs.bmsk
 
-#define __GPIO_AS_OUTPUT(gs) \
+#define GPIO_AS_OUTPUT(gs) \
     *gs.modSetReg = gs.bmsk
 
 /**
@@ -85,15 +85,15 @@ public:
 protected:
     TIME_CRITICAL int readDtaGpioIn()
     {
-        return __READ_GPIO(_dtaGpio);
+        return READ_GPIO(m_dtaGpio);
     }
 
     TIME_CRITICAL void setDtaGpioAsInput()
     {
 #if ARDSAM_PIN_STATUS_UPDATE
-        *_dtaGpio.status = _dtaGpio.inputStatus;
+        *m_dtaGpio.status = m_dtaGpio.inputStatus;
 #endif
-        __GPIO_AS_INPUT(_dtaGpio);
+        GPIO_AS_INPUT(m_dtaGpio);
     }
 
 #if CONFIG_PWR_CTRL_ENABLED
@@ -101,14 +101,14 @@ protected:
     {
         if (gpio == GPIO_DTA) {
 # if ARDSAM_PIN_STATUS_UPDATE
-            *_dtaGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
+            *m_dtaGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
 # endif
-            __WRITE_GPIO(_dtaGpio, state);
+            WRITE_GPIO(m_dtaGpio, state);
         } else {
 # if ARDSAM_PIN_STATUS_UPDATE
-            *_pwrCtrlGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
+            *m_pwrCtrlGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
 # endif
-            __WRITE_GPIO(_pwrCtrlGpio, state);
+            WRITE_GPIO(m_pwrCtrlGpio, state);
         }
     }
 
@@ -116,34 +116,34 @@ protected:
     {
         if (gpio == GPIO_DTA) {
 # if ARDSAM_PIN_STATUS_UPDATE
-            *_dtaGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
+            *m_dtaGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
 # endif
-            __WRITE_GPIO(_dtaGpio, state);
-            __GPIO_AS_OUTPUT(_dtaGpio);
+            WRITE_GPIO(m_dtaGpio, state);
+            GPIO_AS_OUTPUT(m_dtaGpio);
         } else {
 # if ARDSAM_PIN_STATUS_UPDATE
-            *_pwrCtrlGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
+            *m_pwrCtrlGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
 # endif
-            __WRITE_GPIO(_pwrCtrlGpio, state);
-            __GPIO_AS_OUTPUT(_pwrCtrlGpio);
+            WRITE_GPIO(m_pwrCtrlGpio, state);
+            GPIO_AS_OUTPUT(m_pwrCtrlGpio);
         }
     }
 #else
     TIME_CRITICAL void writeGpioOut(int state)
     {
 # if ARDSAM_PIN_STATUS_UPDATE
-        *_dtaGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
+        *m_dtaGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
 # endif
-        __WRITE_GPIO(_dtaGpio, state);
+        WRITE_GPIO(m_dtaGpio, state);
     }
 
     TIME_CRITICAL void setGpioAsOutput(int state)
     {
 # if ARDSAM_PIN_STATUS_UPDATE
-        *_dtaGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
+        *m_dtaGpio.status = (state << 4) | PIN_STATUS_DIGITAL_OUTPUT;
 # endif
-        __WRITE_GPIO(_dtaGpio, state);
-        __GPIO_AS_OUTPUT(_dtaGpio);
+        WRITE_GPIO(m_dtaGpio, state);
+        GPIO_AS_OUTPUT(m_dtaGpio);
     }
 #endif /* CONFIG_PWR_CTRL_ENABLED */
 
@@ -151,19 +151,19 @@ protected:
     TIME_CRITICAL int touch1Overdrive()
     {
 # if ARDSAM_PIN_STATUS_UPDATE
-        *_dtaGpio.status = PIN_STATUS_DIGITAL_OUTPUT;
+        *m_dtaGpio.status = PIN_STATUS_DIGITAL_OUTPUT;
 # endif
-        __WRITE_GPIO(_dtaGpio, 0);
-        __GPIO_AS_OUTPUT(_dtaGpio);
+        WRITE_GPIO(m_dtaGpio, 0);
+        GPIO_AS_OUTPUT(m_dtaGpio);
 
         /* speed up low-to-high transition */
 # if ARDSAM_PIN_STATUS_UPDATE
-        *_dtaGpio.status = (1 << 4) | PIN_STATUS_DIGITAL_OUTPUT;
+        *m_dtaGpio.status = (1 << 4) | PIN_STATUS_DIGITAL_OUTPUT;
 # endif
-        __WRITE_GPIO(_dtaGpio, 1);
-        __GPIO_AS_OUTPUT(_dtaGpio);
+        WRITE_GPIO(m_dtaGpio, 1);
+        GPIO_AS_OUTPUT(m_dtaGpio);
 
-        return __READ_GPIO(_dtaGpio);
+        return READ_GPIO(m_dtaGpio);
     }
 #endif
 
@@ -173,16 +173,16 @@ protected:
         const PinDescription *desc = &g_APinDescription[pin];
 
 #if ARDSAM_PIN_STATUS_UPDATE
-        _dtaGpio.status = &g_pinStatus[pin];
-        _dtaGpio.inputStatus =
+        m_dtaGpio.status = &g_pinStatus[pin];
+        m_dtaGpio.inputStatus =
             (pullUp ? PIN_STATUS_DIGITAL_INPUT_PULLUP : PIN_STATUS_DIGITAL_INPUT);
 #endif
-        _dtaGpio.bmsk = desc->ulPin;
-        _dtaGpio.inReg = &desc->pPort->PIO_PDSR;
-        _dtaGpio.outSetReg = &desc->pPort->PIO_SODR;
-        _dtaGpio.outClrReg = &desc->pPort->PIO_CODR;
-        _dtaGpio.modSetReg = &desc->pPort->PIO_OER;
-        _dtaGpio.modClrReg = &desc->pPort->PIO_ODR;
+        m_dtaGpio.bmsk = desc->ulPin;
+        m_dtaGpio.inReg = &desc->pPort->PIO_PDSR;
+        m_dtaGpio.outSetReg = &desc->pPort->PIO_SODR;
+        m_dtaGpio.outClrReg = &desc->pPort->PIO_CODR;
+        m_dtaGpio.modSetReg = &desc->pPort->PIO_OER;
+        m_dtaGpio.modClrReg = &desc->pPort->PIO_ODR;
 
         pinMode(pin,  (pullUp ? INPUT_PULLUP : INPUT));
         setupDtaGpio();
@@ -195,13 +195,13 @@ protected:
         const PinDescription *desc = &g_APinDescription[pin];
 
 # if ARDSAM_PIN_STATUS_UPDATE
-        _pwrCtrlGpio.status = &g_pinStatus[pin];
+        m_pwrCtrlGpio.status = &g_pinStatus[pin];
 # endif
-        _pwrCtrlGpio.bmsk = desc->ulPin;
-        _pwrCtrlGpio.outSetReg = &desc->pPort->PIO_SODR;
-        _pwrCtrlGpio.outClrReg = &desc->pPort->PIO_CODR;
-        _pwrCtrlGpio.modSetReg = &desc->pPort->PIO_OER;
-        _pwrCtrlGpio.modClrReg = &desc->pPort->PIO_ODR;
+        m_pwrCtrlGpio.bmsk = desc->ulPin;
+        m_pwrCtrlGpio.outSetReg = &desc->pPort->PIO_SODR;
+        m_pwrCtrlGpio.outClrReg = &desc->pPort->PIO_CODR;
+        m_pwrCtrlGpio.modSetReg = &desc->pPort->PIO_OER;
+        m_pwrCtrlGpio.modClrReg = &desc->pPort->PIO_ODR;
 
         pinMode(pin, OUTPUT);
         setupPwrCtrlGpio(true);
@@ -216,7 +216,7 @@ protected:
         volatile uint32_t *outClrReg;
         volatile uint32_t *modSetReg;
         volatile uint32_t *modClrReg;
-    } _pwrCtrlGpio;
+    } m_pwrCtrlGpio;
 #endif /* CONFIG_PWR_CTRL_ENABLED */
 
     struct {
@@ -230,12 +230,12 @@ protected:
         volatile uint32_t *outClrReg;
         volatile uint32_t *modSetReg;
         volatile uint32_t *modClrReg;
-    } _dtaGpio;
+    } m_dtaGpio;
 };
 
-#undef __GPIO_AS_OUTPUT
-#undef __GPIO_AS_INPUT
-#undef __WRITE_GPIO
-#undef __READ_GPIO
+#undef GPIO_AS_OUTPUT
+#undef GPIO_AS_INPUT
+#undef WRITE_GPIO
+#undef READ_GPIO
 
-#endif /* __OWNG_ARDUINO_SAM__ */
+#endif /* OWNG_ARDUINO_SAM */

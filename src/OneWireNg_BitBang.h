@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019-2022 Piotr Stolarz
+ * Copyright (c) 2019-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_BITBANG__
-#define __OWNG_BITBANG__
+#ifndef OWNG_BITBANG
+#define OWNG_BITBANG
 
 #include "OneWireNg.h"
 
@@ -55,9 +55,9 @@ protected:
      */
     OneWireNg_BitBang()
     {
-        _pwre = false;
+        m_pwre = false;
 #if CONFIG_PWR_CTRL_ENABLED
-        _pwrp = false;
+        m_pwrp = false;
 #endif
     }
 
@@ -79,9 +79,9 @@ protected:
 # else
             setGpioAsOutput(1, GPIO_CTRL_PWR);
 # endif
-            _pwrp = true;
+            m_pwrp = true;
         } else {
-            _pwrp = false;
+            m_pwrp = false;
         }
     }
 #endif
@@ -180,9 +180,9 @@ protected:
         }
     }
 
-    bool _pwre; /** bus is powered indicator */
+    bool m_pwre; /** bus is powered indicator */
 #if CONFIG_PWR_CTRL_ENABLED
-    bool _pwrp; /** power-control-GPIO pin is valid */
+    bool m_pwrp; /** power-control-GPIO pin is valid */
 #endif
 
 private:
@@ -199,4 +199,4 @@ friend class OneWireNg_BitBang_Test;
 #endif
 };
 
-#endif /* __OWNG_BITBANG__ */
+#endif /* OWNG_BITBANG */

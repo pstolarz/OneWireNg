@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019-2022 Piotr Stolarz
+ * Copyright (c) 2019-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,25 +10,25 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_ARDUINO_MEGAAVR__
-#define __OWNG_ARDUINO_MEGAAVR__
+#ifndef OWNG_ARDUINO_MEGAAVR
+#define OWNG_ARDUINO_MEGAAVR
 
 #include <assert.h>
 #include "Arduino.h"
 #include "OneWireNg_BitBang.h"
 #include "platform/Platform_TimeCritical.h"
 
-#define __READ_GPIO(gs) \
+#define READ_GPIO(gs) \
     ((gs.port->IN & gs.bmsk) != 0)
 
-#define __WRITE_GPIO(gs, st) \
+#define WRITE_GPIO(gs, st) \
     if (st) gs.port->OUTSET = gs.bmsk; \
     else gs.port->OUTCLR = gs.bmsk
 
-#define __GPIO_AS_INPUT(gs) \
+#define GPIO_AS_INPUT(gs) \
     gs.port->DIRCLR = gs.bmsk
 
-#define __GPIO_AS_OUTPUT(gs) \
+#define GPIO_AS_OUTPUT(gs) \
     gs.port->DIRSET = gs.bmsk
 
 /**
@@ -79,71 +79,71 @@ public:
 protected:
     TIME_CRITICAL int readDtaGpioIn()
     {
-        return __READ_GPIO(_dtaGpio);
+        return READ_GPIO(m_dtaGpio);
     }
 
     TIME_CRITICAL void setDtaGpioAsInput()
     {
-        __GPIO_AS_INPUT(_dtaGpio);
+        GPIO_AS_INPUT(m_dtaGpio);
     }
 
 #if CONFIG_PWR_CTRL_ENABLED
     TIME_CRITICAL void writeGpioOut(int state, GpioType gpio)
     {
         if (gpio == GPIO_DTA) {
-            __WRITE_GPIO(_dtaGpio, state);
+            WRITE_GPIO(m_dtaGpio, state);
         } else {
-            __WRITE_GPIO(_pwrCtrlGpio, state);
+            WRITE_GPIO(m_pwrCtrlGpio, state);
         }
     }
 
     TIME_CRITICAL void setGpioAsOutput(int state, GpioType gpio)
     {
         if (gpio == GPIO_DTA) {
-            __WRITE_GPIO(_dtaGpio, state);
-            __GPIO_AS_OUTPUT(_dtaGpio);
+            WRITE_GPIO(m_dtaGpio, state);
+            GPIO_AS_OUTPUT(m_dtaGpio);
         } else {
-            __WRITE_GPIO(_pwrCtrlGpio, state);
-            __GPIO_AS_OUTPUT(_pwrCtrlGpio);
+            WRITE_GPIO(m_pwrCtrlGpio, state);
+            GPIO_AS_OUTPUT(m_pwrCtrlGpio);
         }
     }
 #else
     TIME_CRITICAL void writeGpioOut(int state)
     {
-        __WRITE_GPIO(_dtaGpio, state);
+        WRITE_GPIO(m_dtaGpio, state);
     }
 
     TIME_CRITICAL void setGpioAsOutput(int state)
     {
-        __WRITE_GPIO(_dtaGpio, state);
-        __GPIO_AS_OUTPUT(_dtaGpio);
+        WRITE_GPIO(m_dtaGpio, state);
+        GPIO_AS_OUTPUT(m_dtaGpio);
     }
 #endif /* CONFIG_PWR_CTRL_ENABLED */
 
 #if CONFIG_OVERDRIVE_ENABLED
     TIME_CRITICAL int touch1Overdrive()
     {
-        __WRITE_GPIO(_dtaGpio, 0);
-        __GPIO_AS_OUTPUT(_dtaGpio);
+        WRITE_GPIO(m_dtaGpio, 0);
+        GPIO_AS_OUTPUT(m_dtaGpio);
 
         /* speed up low-to-high transition */
-        __WRITE_GPIO(_dtaGpio, 1);
-        __GPIO_AS_INPUT(_dtaGpio);
+        WRITE_GPIO(m_dtaGpio, 1);
+        GPIO_AS_INPUT(m_dtaGpio);
 
-        return __READ_GPIO(_dtaGpio);
+        return READ_GPIO(m_dtaGpio);
     }
 #endif
 
     void initDtaGpio(unsigned pin, bool pullUp)
     {
-        _dtaGpio.bmsk = digitalPinToBitMask(pin);
-        _dtaGpio.port = digitalPinToPortStruct(pin);
-        volatile uint8_t *ctrlReg = getPINnCTRLregister(_dtaGpio.port,
+        m_dtaGpio.bmsk = digitalPinToBitMask(pin);
+        m_dtaGpio.port = digitalPinToPortStruct(pin);
+        volatile uint8_t *ctrlReg = getPINnCTRLregister(m_dtaGpio.port,
             digitalPinToBitPosition(pin));
 
-        assert(_dtaGpio.port != NULL && ctrlReg != NULL);
+        assert(m_dtaGpio.port != NULL && ctrlReg != NULL);
 
-        __GPIO_AS_INPUT(_dtaGpio);
+        GPIO_AS_INPUT(m_dtaGpio);
 
         /* non-inverting mode */
         *ctrlReg &= ~(PORT_INVEN_bm);
@@ -160,12 +160,12 @@ protected:
 #if CONFIG_PWR_CTRL_ENABLED
     void initPwrCtrlGpio(unsigned pin)
     {
-        _pwrCtrlGpio.bmsk = digitalPinToBitMask(pin);
-        _pwrCtrlGpio.port = digitalPinToPortStruct(pin);
-        volatile uint8_t *ctrlReg = getPINnCTRLregister(_pwrCtrlGpio.port,
+        m_pwrCtrlGpio.bmsk = digitalPinToBitMask(pin);
+        m_pwrCtrlGpio.port = digitalPinToPortStruct(pin);
+        volatile uint8_t *ctrlReg = getPINnCTRLregister(m_pwrCtrlGpio.port,
             digitalPinToBitPosition(pin));
 
-        assert(_pwrCtrlGpio.port != NULL && ctrlReg != NULL);
+        assert(m_pwrCtrlGpio.port != NULL && ctrlReg != NULL);
 
         /* non-inverting mode */
         *ctrlReg &= ~(PORT_INVEN_bm);
@@ -176,18 +176,18 @@ protected:
     struct {
         uint8_t bmsk;
         volatile PORT_t *port;
-    } _pwrCtrlGpio;
+    } m_pwrCtrlGpio;
 #endif
 
     struct {
         uint8_t bmsk;
         volatile PORT_t *port;
-    } _dtaGpio;
+    } m_dtaGpio;
 };
 
-#undef __GPIO_AS_OUTPUT
-#undef __GPIO_AS_INPUT
-#undef __WRITE_GPIO
-#undef __READ_GPIO
+#undef GPIO_AS_OUTPUT
+#undef GPIO_AS_INPUT
+#undef WRITE_GPIO
+#undef READ_GPIO
 
-#endif /* __OWNG_ARDUINO_MEGAAVR__ */
+#endif /* OWNG_ARDUINO_MEGAAVR */

@@ -1,5 +1,5 @@
-#ifndef __OWNG_TEST_COMMON__
-#define __OWNG_TEST_COMMON__
+#ifndef OWNG_TEST_COMMON
+#define OWNG_TEST_COMMON
 
 #include <cassert>
 #include <cstdio>
@@ -12,4 +12,4 @@
 #define TEST_SUCCESS() \
     printf("%s: SUCCESS\n", __FUNCTION__)
 
-#endif /* __OWNG_TEST_COMMON__ */
+#endif /* OWNG_TEST_COMMON */

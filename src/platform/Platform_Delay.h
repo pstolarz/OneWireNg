@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021,2022 Piotr Stolarz
+ * Copyright (c) 2021-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,19 +10,19 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_PLATFORM_DELAY__
-#define __OWNG_PLATFORM_DELAY__
+#ifndef OWNG_PLATFORM_DELAY
+#define OWNG_PLATFORM_DELAY
 
 #include "platform/Platform_TimeCritical.h"
 
 #ifdef ARDUINO
 # define delayMs(ms) delay(ms)
-# define _delayUs(us) delayMicroseconds(us)
+# define delayUs_(us) delayMicroseconds(us)
 #elif defined(IDF_VER)
 # include "freertos/task.h"
 void idf_delayUs(uint32_t us);
 # define delayMs(ms) vTaskDelay((ms) / portTICK_PERIOD_MS)
-# define _delayUs(us) idf_delayUs(us)
+# define delayUs_(us) idf_delayUs(us)
 #elif defined(PICO_BUILD)
 # include "pico/time.h"
 # define delayMs(ms) sleep_ms(ms)
@@ -74,28 +74,28 @@ extern unsigned ccntAdjst;
  */
 #  if defined(ARDUINO_ARCH_ESP8266) || defined(CONFIG_IDF_TARGET_ESP8266)
 #   define delayUs(us) \
-    if (_tc_actv) { \
-        unsigned stop = (_tc_ccnt += \
+    if (tc_actv_) { \
+        unsigned stop = (tc_ccnt_ += \
             (unsigned)(us) * cpuFreqMHz + ccntAdjst); \
         while ((int)(stop - get_cpu_cycle_count()) > 0); \
     } else { \
-        _delayUs(us); \
+        delayUs_(us); \
     }
 #  else
 #   define delayUs(us) \
-    if (_tc[xPortGetCoreID()].actv) { \
-        unsigned stop = (_tc[xPortGetCoreID()].ccnt += \
+    if (tc_[xPortGetCoreID()].actv) { \
+        unsigned stop = (tc_[xPortGetCoreID()].ccnt += \
             (unsigned)(us) * cpuFreqMHz + ccntAdjst); \
         while ((int)(stop - get_cpu_cycle_count()) > 0); \
     } else { \
-        _delayUs(us); \
+        delayUs_(us); \
     }
 #  endif
 # endif /* ESP */
 #endif /* CONFIG_BITBANG_DELAY_CCOUNT */
 
 #ifndef delayUs
-# define delayUs(us) _delayUs(us)
+# define delayUs(us) delayUs_(us)
 #endif
 
-#endif /* __OWNG_PLATFORM_DELAY__ */
+#endif /* OWNG_PLATFORM_DELAY */

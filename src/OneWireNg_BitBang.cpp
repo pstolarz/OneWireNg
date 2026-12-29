@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019-2022 Piotr Stolarz
+ * Copyright (c) 2019-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -87,10 +87,10 @@ TIME_CRITICAL OneWireNg::ErrorCode OneWireNg_BitBang::reset()
 {
     int presPulse;
 
-    if (_pwre) powerBus(false);
+    if (m_pwre) powerBus(false);
 
 #if CONFIG_OVERDRIVE_ENABLED
-    if (_overdrive)
+    if (m_overdrive)
     {
         /* Overdrive mode
          */
@@ -124,10 +124,10 @@ TIME_CRITICAL int OneWireNg_BitBang::touchBit(int bit, bool power)
 {
     int smpl = 0;
 
-    if (_pwre) powerBus(false);
+    if (m_pwre) powerBus(false);
 
 #if CONFIG_OVERDRIVE_ENABLED
-    if (_overdrive)
+    if (m_overdrive)
     {
         /* Overdrive mode
          */
@@ -204,7 +204,7 @@ int OneWireNg_BitBang::touch1Overdrive()
 OneWireNg::ErrorCode OneWireNg_BitBang::powerBus(bool on)
 {
 #if CONFIG_PWR_CTRL_ENABLED
-    if (_pwrp) {
+    if (m_pwrp) {
 # if CONFIG_PWR_CTRL_REV_POLARITY
         writeGpioOut((on != 0), GPIO_CTRL_PWR);
 # else
@@ -217,6 +217,6 @@ OneWireNg::ErrorCode OneWireNg_BitBang::powerBus(bool on)
     } else {
         setDtaGpioAsInput();
     }
-    _pwre = on;
+    m_pwre = on;
     return EC_SUCCESS;
 }

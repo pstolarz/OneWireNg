@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021,2022,2024,2025 Piotr Stolarz
+ * Copyright (c) 2021-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_DSTHERM__
-#define __OWNG_DSTHERM__
+#ifndef OWNG_DSTHERM
+#define OWNG_DSTHERM
 
 #include <string.h>  /* memcpy */
 #include "OneWireNg.h"
@@ -75,7 +75,7 @@ public:
          * @note This parameter is a part of thermometer configuration.
          */
         int8_t getTh() const {
-            return (int8_t)_scrpd[2];
+            return (int8_t)m_scrpd[2];
         }
 
         /**
@@ -86,7 +86,7 @@ public:
          * @note This parameter is a part of thermometer configuration.
          */
         int8_t getTl() const {
-            return (int8_t)_scrpd[3];
+            return (int8_t)m_scrpd[3];
         }
 
         /**
@@ -104,9 +104,9 @@ public:
          */
         void setThl(int8_t th, int8_t tl)
         {
-            _scrpd[2] = (uint8_t)th;
-            _scrpd[3] = (uint8_t)tl;
-            _scrpd[LENGTH - 1] = OneWireNg::crc8(_scrpd, LENGTH - 1);
+            m_scrpd[2] = (uint8_t)th;
+            m_scrpd[3] = (uint8_t)tl;
+            m_scrpd[LENGTH - 1] = OneWireNg::crc8(m_scrpd, LENGTH - 1);
         }
 
         /**
@@ -117,8 +117,8 @@ public:
          * @note This parameter is a part of thermometer configuration.
          */
         Resolution getResolution() const {
-            if (_id[0] != DS18S20)
-                return (Resolution)(RES_9_BIT + ((_scrpd[4] >> 5) & 3));
+            if (m_id[0] != DS18S20)
+                return (Resolution)(RES_9_BIT + ((m_scrpd[4] >> 5) & 3));
             else
                 return RES_9_BIT;
         }
@@ -135,10 +135,10 @@ public:
          */
         void setResolution(Resolution res)
         {
-            if (_id[0] != DS18S20) {
-                _scrpd[4] &= 0x9f;
-                _scrpd[4] |= (uint8_t)(((res - RES_9_BIT) & 3) << 5);
-                _scrpd[LENGTH - 1] = OneWireNg::crc8(_scrpd, LENGTH - 1);
+            if (m_id[0] != DS18S20) {
+                m_scrpd[4] &= 0x9f;
+                m_scrpd[4] |= (uint8_t)(((res - RES_9_BIT) & 3) << 5);
+                m_scrpd[LENGTH - 1] = OneWireNg::crc8(m_scrpd, LENGTH - 1);
             }
         }
 
@@ -149,7 +149,7 @@ public:
          * @note DS1825 only, for other sensors 15 is returned.
          */
         uint8_t getAddr() const {
-            return (_scrpd[4] & 0x0f);
+            return (m_scrpd[4] & 0x0f);
         }
 
         /**
@@ -162,10 +162,10 @@ public:
          */
         void setAddr(uint8_t addr)
         {
-            if (_id[0] == DS1825) {
-                _scrpd[4] &= 0xf0;
-                _scrpd[4] |= addr & 0x0f;
-                _scrpd[LENGTH - 1] = OneWireNg::crc8(_scrpd, LENGTH - 1);
+            if (m_id[0] == DS1825) {
+                m_scrpd[4] &= 0xf0;
+                m_scrpd[4] |= addr & 0x0f;
+                m_scrpd[LENGTH - 1] = OneWireNg::crc8(m_scrpd, LENGTH - 1);
             }
         }
 
@@ -173,7 +173,7 @@ public:
          * Get sensor id the scratchpad belongs to.
          */
         const OneWireNg::Id& getId() const {
-            return _id;
+            return m_id;
         }
 
         /**
@@ -182,7 +182,7 @@ public:
          * constant).
          */
         const uint8_t *getRaw() const {
-            return _scrpd;
+            return m_scrpd;
         }
 
         /**
@@ -215,15 +215,15 @@ public:
          */
         Scratchpad(OneWireNg& ow, const OneWireNg::Id& id,
             const uint8_t scratchpad[LENGTH]):
-            _ow(ow)
+            m_ow(ow)
         {
-            memcpy(_id, id, sizeof(id));
-            memcpy(_scrpd, scratchpad, LENGTH);
+            memcpy(m_id, id, sizeof(id));
+            memcpy(m_scrpd, scratchpad, LENGTH);
         }
 
-        OneWireNg& _ow;
-        OneWireNg::Id _id;
-        uint8_t _scrpd[LENGTH];
+        OneWireNg& m_ow;
+        OneWireNg::Id m_id;
+        uint8_t m_scrpd[LENGTH];
 
     friend class DSTherm;
 #ifdef OWNG_TEST
@@ -242,7 +242,7 @@ public:
      *     used as automatic variables created and destroyed on the running
      *     stack without additional overhead.
      */
-    DSTherm(OneWireNg& ow): _ow(ow) {}
+    DSTherm(OneWireNg& ow): m_ow(ow) {}
 
     /**
      * Start temperature conversion for an addressed sensor.
@@ -284,7 +284,7 @@ public:
     OneWireNg::ErrorCode convertTemp(const OneWireNg::Id& id,
         int convTime = SCAN_BUS, bool parasitic = false)
     {
-        return _convertTemp<MAX_CONV_TIME>(&id, convTime, parasitic);
+        return convertTemp_<MAX_CONV_TIME>(&id, convTime, parasitic);
     }
 
     /**
@@ -295,7 +295,7 @@ public:
     OneWireNg::ErrorCode convertTempAll(
         int convTime = SCAN_BUS, bool parasitic = false)
     {
-        return _convertTemp<MAX_CONV_TIME>(NULL, convTime, parasitic);
+        return convertTemp_<MAX_CONV_TIME>(NULL, convTime, parasitic);
     }
 
     /**
@@ -416,7 +416,7 @@ public:
     OneWireNg::ErrorCode writeScratchpad(const OneWireNg::Id& id,
         int8_t th, int8_t tl, uint8_t res = RES_12_BIT, uint8_t addr = 15)
     {
-        return _writeScratchpad(&id, th, tl, res, addr);
+        return writeScratchpad_(&id, th, tl, res, addr);
     }
 
     /**
@@ -426,7 +426,7 @@ public:
     OneWireNg::ErrorCode writeScratchpadAll(
         int8_t th, int8_t tl, uint8_t res = RES_12_BIT, uint8_t addr = 15)
     {
-        return _writeScratchpad(NULL, th, tl, res, addr);
+        return writeScratchpad_(NULL, th, tl, res, addr);
     }
 
     /**
@@ -458,7 +458,7 @@ public:
     OneWireNg::ErrorCode copyScratchpad(const OneWireNg::Id& id,
         bool parasitic = false, int copyTime = COPY_SCRATCHPAD_TIME)
     {
-        return _copyScratchpad(&id, parasitic, copyTime);
+        return copyScratchpad_(&id, parasitic, copyTime);
     }
 
     /**
@@ -467,7 +467,7 @@ public:
     OneWireNg::ErrorCode copyScratchpadAll(
         bool parasitic = false, int copyTime = COPY_SCRATCHPAD_TIME)
     {
-        return _copyScratchpad(NULL, parasitic, copyTime);
+        return copyScratchpad_(NULL, parasitic, copyTime);
     }
 
     /**
@@ -485,14 +485,14 @@ public:
      *     its startup.
      */
     OneWireNg::ErrorCode recallEeprom(const OneWireNg::Id& id) {
-        return _recallEeprom(&id);
+        return recallEeprom_(&id);
     }
 
     /**
      * Similar to @ref recallEeprom() but all sensors on the bus are addressed.
      */
     OneWireNg::ErrorCode recallEepromAll() {
-        return _recallEeprom(NULL);
+        return recallEeprom_(NULL);
     }
 
     /**
@@ -502,7 +502,7 @@ public:
      * @note For no sensors on the bus the routine returns 1.
      */
     int readPowerSupply(const OneWireNg::Id& id) {
-        return _readPowerSupply(&id);
+        return readPowerSupply_(&id);
     }
 
     /**
@@ -512,7 +512,7 @@ public:
      * @note For no sensors on the bus the routine returns 1.
      */
     int readPowerSupplyAll() {
-        return _readPowerSupply(NULL);
+        return readPowerSupply_(NULL);
     }
 
 #if (CONFIG_MAX_SEARCH_FILTERS > 0)
@@ -582,14 +582,14 @@ protected:
     void waitForCompletion(int ms, bool parasitic, int scanTimeoutMs);
 
     template<int MAX_TIME>
-    OneWireNg::ErrorCode _convertTemp(
+    OneWireNg::ErrorCode convertTemp_(
         const OneWireNg::Id *id, int convTime, bool parasitic)
     {
         OneWireNg::ErrorCode ec =
-            (id ? _ow.addressSingle(*id) : _ow.addressAll());
+            (id ? m_ow.addressSingle(*id) : m_ow.addressAll());
 
         if (ec == OneWireNg::EC_SUCCESS) {
-            _ow.writeByte(CMD_CONVERT_T, parasitic);
+            m_ow.writeByte(CMD_CONVERT_T, parasitic);
             waitForCompletion(
                 (convTime < 0 && parasitic ? MAX_TIME : convTime),
                 parasitic, MAX_TIME);
@@ -597,18 +597,18 @@ protected:
         return ec;
     }
 
-    OneWireNg::ErrorCode _readScratchpad(const OneWireNg::Id& id,
+    OneWireNg::ErrorCode readScratchpad_(const OneWireNg::Id& id,
         Scratchpad *scratchpad, bool addressAll = false);
 
-    OneWireNg::ErrorCode _writeScratchpad(const OneWireNg::Id *id,
+    OneWireNg::ErrorCode writeScratchpad_(const OneWireNg::Id *id,
         int8_t th, int8_t tl, uint8_t res, uint8_t addr);
 
-    OneWireNg::ErrorCode _copyScratchpad(
+    OneWireNg::ErrorCode copyScratchpad_(
         const OneWireNg::Id *id, bool parasitic, int copyTime);
 
-    OneWireNg::ErrorCode _recallEeprom(const OneWireNg::Id *id);
+    OneWireNg::ErrorCode recallEeprom_(const OneWireNg::Id *id);
 
-    int _readPowerSupply(const OneWireNg::Id *id);
+    int readPowerSupply_(const OneWireNg::Id *id);
 
     /* integer right shift (sign aware) */
     static long rsh(long v, int sh) {
@@ -620,7 +620,7 @@ protected:
         return (v < 0 ? -((-v) >> pow) : (v >> pow));
     }
 
-    OneWireNg& _ow;
+    OneWireNg& m_ow;
 
     typedef struct {
         uint8_t code;
@@ -630,4 +630,4 @@ protected:
     static const FamilyCodeName FAMILY_NAMES[SUPPORTED_SLAVES_NUM];
 };
 
-#endif /* __OWNG_DSTHERM__ */
+#endif /* OWNG_DSTHERM */

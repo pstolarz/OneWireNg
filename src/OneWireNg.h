@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019-2023,2025 Piotr Stolarz
+ * Copyright (c) 2019-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG__
-#define __OWNG__
+#ifndef OWNG
+#define OWNG
 
 #include <stddef.h>
 #include <stdint.h>
@@ -265,7 +265,7 @@ public:
      * Reset 1-wire search state for a subsequent search-scan process.
      */
     void searchReset() {
-        _lzero = -1;
+        m_lzero = -1;
     }
 #endif /* CONFIG_SEARCH_ENABLED */
 
@@ -286,25 +286,25 @@ public:
         iterator& operator++() {
             if (searchStep() != EC_MORE)
                 /* last iteration step; mark the iterator as final */
-                _ow = nullptr;
+                m_ow = nullptr;
 
             return *this;
         }
 
         Id& operator*() {
-            return _id;
+            return m_id;
         }
 
         /* called only to detect the final iteration */
         bool operator!=(const end_iterator&) {
-            return (_ow != nullptr);
+            return (m_ow != nullptr);
         }
 
     private:
         /* iterator is not intended to be created outside search range-loops */
-        iterator(): _ow(nullptr) {};
+        iterator(): m_ow(nullptr) {};
 
-        iterator(OneWireNg *ow): _ow(ow) {
+        iterator(OneWireNg *ow): m_ow(ow) {
             searchStep();
         }
 
@@ -315,21 +315,21 @@ public:
             int retry = CONFIG_ITERATION_RETRIES;
 
             do {
-                ec = _ow->search(_id, _ow->_italm);
+                ec = m_ow->search(m_id, m_ow->m_italm);
             } while ((ec == EC_CRC_ERROR || ec == EC_BUS_ERROR) &&
                 retry-- > 0);
 # else
-            ec = _ow->search(_id, _ow->_italm);
+            ec = m_ow->search(m_id, m_ow->m_italm);
 # endif
             if (ec != EC_MORE)
                 /* last iteration step; mark the iterator as final */
-                _ow = nullptr;
+                m_ow = nullptr;
 
             return ec;
         }
 
-        Id _id;
-        OneWireNg *_ow;
+        Id m_id;
+        OneWireNg *m_ow;
 
     friend class OneWireNg;
     };
@@ -353,7 +353,7 @@ public:
      *     persistent until the next call of this routine changing it.
      */
     void setIterationMode(bool alarm) {
-        _italm = alarm;
+        m_italm = alarm;
     }
 #endif /* USE_SEARCH_RANGE_LOOP */
 
@@ -379,7 +379,7 @@ public:
      * Consequently no filtering will be applied during the search process.
      */
     void searchFilterDelAll() {
-        _n_fltrs = 0;
+        m_fltrs_n = 0;
     }
 
     /**
@@ -392,7 +392,7 @@ public:
      * always less or equal than @CONFIG_MAX_SEARCH_FILTERS.
      */
     int searchFilterSize() const {
-        return _n_fltrs;
+        return m_fltrs_n;
     }
 #endif /* CONFIG_MAX_SEARCH_FILTERS */
 
@@ -575,7 +575,7 @@ public:
      * @param on If @c true - overdrive mode, @c false - standard mode.
      */
     void setOverdrive(bool on) {
-        _overdrive = on;
+        m_overdrive = on;
     }
 #endif /* CONFIG_OVERDRIVE_ENABLED */
 
@@ -737,10 +737,10 @@ protected:
         searchFilterDelAll();
 #endif
 #if CONFIG_OVERDRIVE_ENABLED
-        _overdrive = false;
+        m_overdrive = false;
 #endif
 #if USE_SEARCH_RANGE_LOOP
-        _italm = false;
+        m_italm = false;
 #endif
     }
 
@@ -748,16 +748,16 @@ protected:
     struct {
         uint8_t code;   /** family code */
         bool ns;        /** not-selected flag */
-    } _fltrs[CONFIG_MAX_SEARCH_FILTERS];
+    } m_fltrs[CONFIG_MAX_SEARCH_FILTERS];
 
-    int _n_fltrs;       /** number of configured filters */
+    int m_fltrs_n;      /** number of configured filters */
 #endif
 
 #if CONFIG_OVERDRIVE_ENABLED
-    bool _overdrive;    /** overdrive turned on */
+    bool m_overdrive;   /** overdrive turned on */
 #endif
 #if USE_SEARCH_RANGE_LOOP
-    bool _italm;        /** search range-loop in alarm mode */
+    bool m_italm;       /** search range-loop in alarm mode */
 #endif
 
 private:
@@ -773,8 +773,8 @@ private:
 #if CONFIG_SEARCH_ENABLED
     ErrorCode transmitSearchTriplet(int n, Id& id, int& lzero);
 
-    Id _lsrch;  /** last search result */
-    int _lzero; /** last 0-value search discrepancy bit number */
+    Id m_lsrch;  /** last search result */
+    int m_lzero; /** last 0-value search discrepancy bit number */
 #endif
 
 #if (CONFIG_MAX_SEARCH_FILTERS > 0)
@@ -783,9 +783,9 @@ private:
     void searchFilterSelectAll();
 
     /* AND/OR bit-fields used for family code filtering */
-    bool _bao_reuse;
-    uint8_t _ba;
-    uint8_t _bo;
+    bool m_bao_reuse;
+    uint8_t m_ba;
+    uint8_t m_bo;
 #endif
 
 #ifdef OWNG_TEST
@@ -795,4 +795,4 @@ friend class OneWireNg_Test;
 
 #undef USE_SEARCH_RANGE_LOOP
 #undef EXT_VIRTUAL_INTF
-#endif /* __OWNG__ */
+#endif /* OWNG */

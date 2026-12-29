@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019-2025 Piotr Stolarz
+ * Copyright (c) 2019-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_CONFIG__
-#define __OWNG_CONFIG__
+#ifndef OWNG_CONFIG
+#define OWNG_CONFIG
 
 #ifdef OWNG_CONFIG_FILE
 /*
@@ -360,94 +360,94 @@
  * If a boolean parameter is defined w/o value assigned, it is assumed as
  * configured.
  */
-#define __XEXT1(__prm) (1##__prm)
-#define __EXT1(__prm) __XEXT1(__prm)
+#define XEXT1(prm_) (1##prm_)
+#define EXT1(prm_) XEXT1(prm_)
 
 #ifdef CONFIG_PWR_CTRL_ENABLED
-# if (__EXT1(CONFIG_PWR_CTRL_ENABLED) == 1)
+# if (EXT1(CONFIG_PWR_CTRL_ENABLED) == 1)
 #  undef CONFIG_PWR_CTRL_ENABLED
 #  define CONFIG_PWR_CTRL_ENABLED 1
 # endif
 #endif
 
 #ifdef CONFIG_PWR_CTRL_REV_POLARITY
-# if (__EXT1(CONFIG_PWR_CTRL_REV_POLARITY) == 1)
+# if (EXT1(CONFIG_PWR_CTRL_REV_POLARITY) == 1)
 #  undef CONFIG_PWR_CTRL_REV_POLARITY
 #  define CONFIG_PWR_CTRL_REV_POLARITY 1
 # endif
 #endif
 
 #ifdef CONFIG_SEARCH_ENABLED
-# if (__EXT1(CONFIG_SEARCH_ENABLED) == 1)
+# if (EXT1(CONFIG_SEARCH_ENABLED) == 1)
 #  undef CONFIG_SEARCH_ENABLED
 #  define CONFIG_SEARCH_ENABLED 1
 # endif
 #endif
 
 #ifdef CONFIG_OVERDRIVE_ENABLED
-# if (__EXT1(CONFIG_OVERDRIVE_ENABLED) == 1)
+# if (EXT1(CONFIG_OVERDRIVE_ENABLED) == 1)
 #  undef CONFIG_OVERDRIVE_ENABLED
 #  define CONFIG_OVERDRIVE_ENABLED 1
 # endif
 #endif
 
 #ifdef CONFIG_CRC16_ENABLED
-# if (__EXT1(CONFIG_CRC16_ENABLED) == 1)
+# if (EXT1(CONFIG_CRC16_ENABLED) == 1)
 #  undef CONFIG_CRC16_ENABLED
 #  define CONFIG_CRC16_ENABLED 1
 # endif
 #endif
 
 #ifdef CONFIG_FLASH_CRC_TAB
-# if (__EXT1(CONFIG_FLASH_CRC_TAB) == 1)
+# if (EXT1(CONFIG_FLASH_CRC_TAB) == 1)
 #  undef CONFIG_FLASH_CRC_TAB
 #  define CONFIG_FLASH_CRC_TAB 1
 # endif
 #endif
 
 #ifdef CONFIG_BUS_BLINK_PROTECTION
-# if (__EXT1(CONFIG_BUS_BLINK_PROTECTION) == 1)
+# if (EXT1(CONFIG_BUS_BLINK_PROTECTION) == 1)
 #  undef CONFIG_BUS_BLINK_PROTECTION
 #  define CONFIG_BUS_BLINK_PROTECTION 1
 # endif
 #endif
 
 #ifdef CONFIG_BITBANG_DELAY_CCOUNT
-# if (__EXT1(CONFIG_BITBANG_DELAY_CCOUNT) == 1)
+# if (EXT1(CONFIG_BITBANG_DELAY_CCOUNT) == 1)
 #  undef CONFIG_BITBANG_DELAY_CCOUNT
 #  define CONFIG_BITBANG_DELAY_CCOUNT 1
 # endif
 #endif
 
 #ifdef CONFIG_EXT_VIRTUAL_INTF
-# if (__EXT1(CONFIG_EXT_VIRTUAL_INTF) == 1)
+# if (EXT1(CONFIG_EXT_VIRTUAL_INTF) == 1)
 #  undef CONFIG_EXT_VIRTUAL_INTF
 #  define CONFIG_EXT_VIRTUAL_INTF 1
 # endif
 #endif
 
 #ifdef CONFIG_USE_NATIVE_CPP_NEW
-# if (__EXT1(CONFIG_USE_NATIVE_CPP_NEW) == 1)
+# if (EXT1(CONFIG_USE_NATIVE_CPP_NEW) == 1)
 #  undef CONFIG_USE_NATIVE_CPP_NEW
 #  define CONFIG_USE_NATIVE_CPP_NEW 1
 # endif
 #endif
 
 #ifdef CONFIG_DS18S20_EXT_RES
-# if (__EXT1(CONFIG_DS18S20_EXT_RES) == 1)
+# if (EXT1(CONFIG_DS18S20_EXT_RES) == 1)
 #  undef CONFIG_DS18S20_EXT_RES
 #  define CONFIG_DS18S20_EXT_RES 1
 # endif
 #endif
 
 #ifdef CONFIG_RP2040_PIO_DRIVER
-# if (__EXT1(CONFIG_RP2040_PIO_DRIVER) == 1)
+# if (EXT1(CONFIG_RP2040_PIO_DRIVER) == 1)
 #  undef CONFIG_RP2040_PIO_DRIVER
 #  define CONFIG_RP2040_PIO_DRIVER 1
 # endif
 #endif
 
-#undef __EXT1
-#undef __XEXT1
+#undef EXT1
+#undef XEXT1
 
-#endif /* __OWNG_CONFIG__ */
+#endif /* OWNG_CONFIG */

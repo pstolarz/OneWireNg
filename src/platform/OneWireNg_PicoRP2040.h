@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Piotr Stolarz
+ * Copyright (c) 2022-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_PICO_RP2040__
-#define __OWNG_PICO_RP2040__
+#ifndef OWNG_PICO_RP2040
+#define OWNG_PICO_RP2040
 
 #include "OneWireNg_BitBang.h"
 #include "platform/Platform_TimeCritical.h"
@@ -19,23 +19,23 @@
 #include "hardware/gpio.h"
 
 #ifdef __MBED__
-# define __GPIO_INIT(gpio) _gpio_init(gpio)
+# define GPIO_INIT(gpio) _gpio_init(gpio)
 #else
-# define __GPIO_INIT(gpio) gpio_init(gpio)
+# define GPIO_INIT(gpio) gpio_init(gpio)
 #endif
 
-#define __READ_GPIO(bmsk) \
+#define READ_GPIO(bmsk) \
     ((sio_hw->gpio_in & bmsk) != 0)
 
-#define __WRITE0_GPIO(bmsk) \
+#define WRITE0_GPIO(bmsk) \
     sio_hw->gpio_clr = bmsk
 
-#define __WRITE1_GPIO(bmsk) \
+#define WRITE1_GPIO(bmsk) \
     sio_hw->gpio_set = bmsk
 
-#define __WRITE_GPIO(bmsk, st) \
-    if (st) __WRITE1_GPIO(bmsk); \
-    else __WRITE0_GPIO(bmsk)
+#define WRITE_GPIO(bmsk, st) \
+    if (st) WRITE1_GPIO(bmsk); \
+    else WRITE0_GPIO(bmsk)
 
 /**
  * RP2040's GPIO specific implementation.
@@ -86,53 +86,53 @@ public:
 protected:
     TIME_CRITICAL int readDtaGpioIn()
     {
-        return __READ_GPIO(_dtaGpio_bmsk);
+        return READ_GPIO(m_dtaGpio_bmsk);
     }
 
     TIME_CRITICAL void setDtaGpioAsInput()
     {
-        gpio_set_dir_in_masked(_dtaGpio_bmsk);
+        gpio_set_dir_in_masked(m_dtaGpio_bmsk);
     }
 
 #if CONFIG_PWR_CTRL_ENABLED
     TIME_CRITICAL void writeGpioOut(int state, GpioType gpio)
     {
         if (gpio == GPIO_DTA) {
-            __WRITE_GPIO(_dtaGpio_bmsk, state);
+            WRITE_GPIO(m_dtaGpio_bmsk, state);
         } else {
-            __WRITE_GPIO(_pwrCtrlGpio_bmsk, state);
+            WRITE_GPIO(m_pwrCtrlGpio_bmsk, state);
         }
     }
 
     TIME_CRITICAL void setGpioAsOutput(int state, GpioType gpio)
     {
         if (gpio == GPIO_DTA) {
-            __WRITE_GPIO(_dtaGpio_bmsk, state);
-            gpio_set_dir_out_masked(_dtaGpio_bmsk);
+            WRITE_GPIO(m_dtaGpio_bmsk, state);
+            gpio_set_dir_out_masked(m_dtaGpio_bmsk);
         } else {
-            __WRITE_GPIO(_pwrCtrlGpio_bmsk, state);
-            gpio_set_dir_out_masked(_pwrCtrlGpio_bmsk);
+            WRITE_GPIO(m_pwrCtrlGpio_bmsk, state);
+            gpio_set_dir_out_masked(m_pwrCtrlGpio_bmsk);
         }
     }
 #else
     TIME_CRITICAL void writeGpioOut(int state)
     {
-        __WRITE_GPIO(_dtaGpio_bmsk, state);
+        WRITE_GPIO(m_dtaGpio_bmsk, state);
     }
 
     TIME_CRITICAL void setGpioAsOutput(int state)
     {
-        __WRITE_GPIO(_dtaGpio_bmsk, state);
-        gpio_set_dir_out_masked(_dtaGpio_bmsk);
+        WRITE_GPIO(m_dtaGpio_bmsk, state);
+        gpio_set_dir_out_masked(m_dtaGpio_bmsk);
     }
 #endif /* CONFIG_PWR_CTRL_ENABLED */
 
     void initDtaGpio(unsigned pin, bool pullUp)
     {
         assert(pin < NUM_BANK0_GPIOS);
-        _dtaGpio_bmsk = (1UL << pin);
+        m_dtaGpio_bmsk = (1UL << pin);
 
-        __GPIO_INIT(pin);
+        GPIO_INIT(pin);
 
         if (pullUp) {
             gpio_set_pulls(pin, true, false);
@@ -146,22 +146,22 @@ protected:
     void initPwrCtrlGpio(unsigned pin)
     {
         assert(pin < NUM_BANK0_GPIOS);
-        _pwrCtrlGpio_bmsk = (1UL << pin);
+        m_pwrCtrlGpio_bmsk = (1UL << pin);
 
-        __GPIO_INIT(pin);
+        GPIO_INIT(pin);
         setupPwrCtrlGpio(true);
     }
 
-    uint32_t _pwrCtrlGpio_bmsk;
+    uint32_t m_pwrCtrlGpio_bmsk;
 #endif
 
-    uint32_t _dtaGpio_bmsk;
+    uint32_t m_dtaGpio_bmsk;
 };
 
-#undef __WRITE_GPIO
-#undef __WRITE1_GPIO
-#undef __WRITE0_GPIO
-#undef __READ_GPIO
-#undef __GPIO_INIT
+#undef WRITE_GPIO
+#undef WRITE1_GPIO
+#undef WRITE0_GPIO
+#undef READ_GPIO
+#undef GPIO_INIT
 
-#endif /* __OWNG_PICO_RP2040__ */
+#endif /* OWNG_PICO_RP2040 */

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021,2022,2024-2026 Piotr Stolarz
+ * Copyright (c) 2021-2026 Piotr Stolarz
  * OneWireNg: Arduino 1-wire service library
  *
  * Distributed under the 2-clause BSD License (the License)
@@ -10,8 +10,8 @@
  * See the License for more information.
  */
 
-#ifndef __OWNG_PLATFORM_TIME_CRITICAL__
-#define __OWNG_PLATFORM_TIME_CRITICAL__
+#ifndef OWNG_PLATFORM_TIME_CRITICAL
+#define OWNG_PLATFORM_TIME_CRITICAL
 
 #include "OneWireNg_Config.h"
 #ifdef ARDUINO
@@ -44,8 +44,8 @@ extern "C" unsigned xthal_get_ccount();
 #endif
 
 #if defined(ARDUINO_ARCH_ESP8266) || defined(CONFIG_IDF_TARGET_ESP8266)
-extern unsigned _tc_ccnt;   /* cycle counter (at delay start) */
-extern bool _tc_actv;       /* is time critical section active? */
+extern unsigned tc_ccnt_;   /* cycle counter (at delay start) */
+extern bool tc_actv_;       /* is time critical section active? */
 
 # ifndef ARDUINO
 #  define noInterrupts() portDISABLE_INTERRUPTS()
@@ -58,13 +58,13 @@ extern bool _tc_actv;       /* is time critical section active? */
  */
 # if CONFIG_BITBANG_DELAY_CCOUNT
 #  define timeCriticalEnter() \
-    _tc_actv = true; \
+    tc_actv_ = true; \
     noInterrupts(); \
-    _tc_ccnt = get_cpu_cycle_count()
+    tc_ccnt_ = get_cpu_cycle_count()
 
 #  define timeCriticalExit() \
     interrupts(); \
-    _tc_actv = false
+    tc_actv_ = false
 # else
 #  define timeCriticalEnter() noInterrupts()
 #  define timeCriticalExit() interrupts()
@@ -77,7 +77,7 @@ typedef struct {
     bool actv;              /* is time critical section active? */
 # endif
 } tc_t;
-extern tc_t _tc[portNUM_PROCESSORS];
+extern tc_t tc_[portNUM_PROCESSORS];
 
 /*
  * ESP32 implementation of time critical enter/exit routines bases on Xtensa
@@ -89,19 +89,19 @@ extern tc_t _tc[portNUM_PROCESSORS];
  */
 # if CONFIG_BITBANG_DELAY_CCOUNT
 #  define timeCriticalEnter() \
-    _tc[xPortGetCoreID()].actv = true; \
-    _tc[xPortGetCoreID()].int_lev = portSET_INTERRUPT_MASK_FROM_ISR(); \
-    _tc[xPortGetCoreID()].ccnt = get_cpu_cycle_count()
+    tc_[xPortGetCoreID()].actv = true; \
+    tc_[xPortGetCoreID()].int_lev = portSET_INTERRUPT_MASK_FROM_ISR(); \
+    tc_[xPortGetCoreID()].ccnt = get_cpu_cycle_count()
 
 #  define timeCriticalExit() \
-    portCLEAR_INTERRUPT_MASK_FROM_ISR(_tc[xPortGetCoreID()].int_lev); \
-    _tc[xPortGetCoreID()].actv = false
+    portCLEAR_INTERRUPT_MASK_FROM_ISR(tc_[xPortGetCoreID()].int_lev); \
+    tc_[xPortGetCoreID()].actv = false
 # else
 #  define timeCriticalEnter() \
-    _tc[xPortGetCoreID()].int_lev = portSET_INTERRUPT_MASK_FROM_ISR()
+    tc_[xPortGetCoreID()].int_lev = portSET_INTERRUPT_MASK_FROM_ISR()
 
 #  define timeCriticalExit() \
-    portCLEAR_INTERRUPT_MASK_FROM_ISR(_tc[xPortGetCoreID()].int_lev)
+    portCLEAR_INTERRUPT_MASK_FROM_ISR(tc_[xPortGetCoreID()].int_lev)
 # endif
 #elif defined(PICO_BUILD)
 # include "hardware/sync.h"
@@ -110,13 +110,13 @@ extern tc_t _tc[portNUM_PROCESSORS];
 typedef struct {
     uint32_t int_lev;       /* saved interrupt level */
 } tc_t;
-extern tc_t _tc[portNUM_PROCESSORS];
+extern tc_t tc_[portNUM_PROCESSORS];
 
 # define timeCriticalEnter() \
-    _tc[get_core_num()].int_lev = save_and_disable_interrupts()
+    tc_[get_core_num()].int_lev = save_and_disable_interrupts()
 
 # define timeCriticalExit() \
-    restore_interrupts(_tc[get_core_num()].int_lev)
+    restore_interrupts(tc_[get_core_num()].int_lev)
 #elif defined(ARDUINO)
 # define timeCriticalEnter() noInterrupts()
 # define timeCriticalExit() interrupts()
@@ -142,4 +142,4 @@ extern tc_t _tc[portNUM_PROCESSORS];
 # define TIME_CRITICAL
 #endif
 
-#endif /* __OWNG_PLATFORM_TIME_CRITICAL__ */
+#endif /* OWNG_PLATFORM_TIME_CRITICAL */
